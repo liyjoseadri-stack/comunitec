@@ -8,24 +8,24 @@
     const datos = JSON.parse(raiz.querySelector('[data-datos-cotizacion]').textContent);
     const formulario = raiz.querySelector('[data-formulario-cotizacion]');
     const cuerpo = raiz.querySelector('[data-filas-cotizacion]');
-    const botonesAgregar = raiz.querySelectorAll('[data-agregar-concepto], [data-agregar-concepto-otro]');
+    const botonAgregarConcepto = raiz.querySelector('[data-agregar-concepto]');
+    const botonAgregarPc = raiz.querySelector('[data-agregar-pc-armada]');
     const vacioConceptos = raiz.querySelector('[data-conceptos-vacio]');
     const tablaConceptos = raiz.querySelector('[data-tabla-conceptos]');
     const botonGuardar = raiz.querySelector('[data-guardar-cotizacion]');
-    const descuentoGeneral = raiz.querySelector('[name="porcentaje_descuento"]');
     const contenedorErrores = raiz.querySelector('.creador-cotizacion__errores');
     const botonAbrirPlantillas = raiz.querySelector('[data-abrir-plantillas-pc]');
     const botonAbrirPersonalizar = raiz.querySelector('[data-abrir-personalizar-pc]');
     const dialogoPc = raiz.querySelector('[data-dialogo-pc-armada]');
     const dialogoTitulo = raiz.querySelector('[data-dialogo-titulo]');
     const dialogoInstruccion = raiz.querySelector('[data-dialogo-instruccion]');
+    const dialogoOpciones = raiz.querySelector('[data-dialogo-opciones-pc]');
+    const botonVolverOpciones = raiz.querySelector('[data-volver-opciones-pc]');
     const dialogoPlantillas = raiz.querySelector('[data-dialogo-plantillas-pc]');
     const dialogoEditor = raiz.querySelector('[data-dialogo-editor-pc]');
     const opcionesPlantillas = raiz.querySelector('[data-plantillas-pc-opciones]');
     const vacioPlantillas = raiz.querySelector('[data-plantillas-pc-vacio]');
     const editorPc = raiz.querySelector('[data-editor-pc]');
-    const resumenPcs = raiz.querySelector('[data-pcs-resumen]');
-    const vacioPcs = raiz.querySelector('[data-pcs-vacio]');
     const botonCerrarDialogo = raiz.querySelector('[data-cerrar-dialogo-pc]');
     const botonCancelarEdicion = raiz.querySelector('[data-cancelar-edicion-pc]');
     const botonGuardarEdicion = raiz.querySelector('[data-guardar-edicion-pc]');
@@ -186,7 +186,7 @@
     }
 
     function actualizarVisibilidadConceptos() {
-        const hayFilas = filas.length > 0;
+        const hayFilas = filas.length + pcs.length > 0;
         vacioConceptos.hidden = hayFilas;
         tablaConceptos.hidden = !hayFilas;
     }
@@ -197,28 +197,28 @@
         const idFila = consecutivo;
         fila.dataset.fila = String(idFila);
         fila.innerHTML = `
-            <td data-label="Tipo">
+            <td data-label="Concepto">
+                <div class="captura-busqueda">
                 <select class="captura-tipo" aria-label="Tipo de concepto">
                     <option value="producto">Producto</option>
                     <option value="servicio">Servicio</option>
                 </select>
-            </td>
-            <td data-label="Concepto / búsqueda">
                 <div class="campo-autocompletado">
                     <input class="captura-concepto" type="search" autocomplete="off"
                         placeholder="Nombre, código o categoría" role="combobox"
+                        aria-label="Buscar producto o servicio"
                         aria-autocomplete="list" aria-expanded="false"
                         aria-controls="resultados-concepto-${idFila}">
                     <div id="resultados-concepto-${idFila}" class="lista-autocompletado" role="listbox" hidden></div>
                 </div>
+                </div>
                 <small class="captura-concepto__detalle">Escribe al menos 2 caracteres.</small>
+                <p class="captura-descripcion" hidden></p>
             </td>
-            <td data-label="Descripción del catálogo"><textarea class="captura-descripcion" rows="2" aria-label="Descripción del catálogo" readonly></textarea></td>
             <td data-label="Cantidad"><input class="captura-cantidad" type="number" min="1" step="1" value="1" inputmode="numeric" aria-label="Cantidad"></td>
-            <td data-label="Precio unitario"><input class="captura-precio" type="number" min="0.01" step="0.01" value="0.00" aria-label="Precio unitario" readonly></td>
-            <td data-label="Descuento (%)"><input class="captura-descuento" type="number" min="0" max="100" step="1" value="0" inputmode="numeric" aria-label="Descuento porcentual"></td>
-            <td data-label="Subtotal"><output class="captura-subtotal">$0.00</output></td>
-            <td data-label="Acciones"><button class="boton boton--peligro boton--compacto captura-eliminar" type="button" aria-label="Eliminar concepto">Eliminar</button></td>
+            <td data-label="Precio unitario"><output class="captura-precio" aria-label="Precio unitario">$0.00</output></td>
+            <td data-label="Importe"><output class="captura-subtotal" aria-label="Importe del concepto">$0.00</output></td>
+            <td data-label="Acciones"><button class="boton boton--contorno boton--compacto captura-eliminar" type="button" aria-label="Quitar concepto" title="Quitar concepto"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></td>
         `;
 
         const estado = {
@@ -230,7 +230,6 @@
             descripcion: fila.querySelector('.captura-descripcion'),
             cantidad: fila.querySelector('.captura-cantidad'),
             precio: fila.querySelector('.captura-precio'),
-            descuento: fila.querySelector('.captura-descuento'),
             subtotal: fila.querySelector('.captura-subtotal'),
             detalle: fila.querySelector('.captura-concepto__detalle'),
         };
@@ -238,7 +237,6 @@
         cuerpo.append(fila);
         actualizarVisibilidadConceptos();
         limitarAEnteros(estado.cantidad);
-        limitarAEnteros(estado.descuento);
 
         const lista = fila.querySelector('.lista-autocompletado');
         const autocompletado = configurarAutocompletado({
@@ -250,8 +248,9 @@
             alSeleccionar: (elemento) => {
                 estado.elemento = elemento;
                 estado.busqueda.value = elemento.nombre;
-                estado.descripcion.value = elemento.descripcion || elemento.nombre;
-                estado.precio.value = Number(elemento.precio).toFixed(2);
+                estado.descripcion.textContent = elemento.descripcion || elemento.nombre;
+                estado.descripcion.hidden = !elemento.descripcion || elemento.descripcion.trim() === elemento.nombre.trim();
+                estado.precio.textContent = moneda.format(elemento.precio);
                 estado.detalle.textContent = `${elemento.codigo} · ${elemento.categoria || 'Sin categoría'}`;
                 calcularTotales();
                 estado.cantidad.focus();
@@ -262,8 +261,9 @@
         estado.tipo.addEventListener('change', () => {
             estado.elemento = null;
             estado.busqueda.value = '';
-            estado.descripcion.value = '';
-            estado.precio.value = '0.00';
+            estado.descripcion.textContent = '';
+            estado.descripcion.hidden = true;
+            estado.precio.textContent = moneda.format(0);
             estado.detalle.textContent = 'Escribe al menos 2 caracteres.';
             autocompletado.cerrar();
             calcularTotales();
@@ -271,14 +271,14 @@
         });
         estado.busqueda.addEventListener('input', () => {
             estado.elemento = null;
-            estado.descripcion.value = '';
-            estado.precio.value = '0.00';
+            estado.descripcion.textContent = '';
+            estado.descripcion.hidden = true;
+            estado.detalle.textContent = 'Escribe al menos 2 caracteres.';
+            estado.precio.textContent = moneda.format(0);
             calcularTotales();
         });
-        [estado.cantidad, estado.descuento].forEach((control) => {
-            control.addEventListener('input', calcularTotales);
-        });
-        estado.descuento.addEventListener('keydown', (evento) => {
+        estado.cantidad.addEventListener('input', calcularTotales);
+        estado.cantidad.addEventListener('keydown', (evento) => {
             if (evento.key === 'Enter') {
                 evento.preventDefault();
                 crearFila();
@@ -291,23 +291,21 @@
             }
             fila.remove();
             calcularTotales();
+            (filas[indice]?.busqueda ?? filas.at(-1)?.busqueda ?? botonAgregarConcepto).focus();
         });
 
         calcularTotales();
-        window.requestAnimationFrame(() => estado.busqueda.focus());
+        window.requestAnimationFrame(() => estado.busqueda.focus({preventScroll: true}));
     }
 
     function importeFila(estado) {
         const cantidad = Math.max(Number(estado.cantidad.value) || 0, 0);
-        const precio = Math.max(Number(estado.precio.value) || 0, 0);
-        const descuento = Math.min(Math.max(Number(estado.descuento.value) || 0, 0), 100);
-        const bruto = cantidad * precio;
+        const precio = Math.max(precioCatalogo(estado), 0);
+        return cantidad * precio;
+    }
 
-        return {
-            bruto,
-            descuento: bruto * descuento / 100,
-            total: bruto * (1 - descuento / 100),
-        };
+    function precioCatalogo(estado) {
+        return Number(estado.elemento?.precio) || 0;
     }
 
     const etiquetasComponentesModal = {
@@ -342,7 +340,7 @@
     }
 
     function productoComponenteModal(componente) {
-        return datos.catalogo.find((producto) => String(producto.id) === String(componente.producto_id));
+        return datos.catalogo.find((producto) => producto.tipo === 'producto' && String(producto.id) === String(componente.producto_id));
     }
 
     function totalComponentesModal(componentes) {
@@ -363,53 +361,64 @@
     }
 
     function actualizarResumenPcModal(estado) {
-        if (!estado.tarjeta) {
-            estado.tarjeta = document.createElement('article');
-            estado.tarjeta.className = 'cotizacion-pc-resumen';
-            resumenPcs.append(estado.tarjeta);
+        if (!estado.fila) {
+            estado.fila = document.createElement('tr');
+            estado.fila.className = 'captura-pc';
+            cuerpo.append(estado.fila);
         }
-        estado.tarjeta.innerHTML = `
-            <div class="cotizacion-pc-resumen__encabezado">
-                <div>
-                    <p class="ceja-seccion" data-pc-tipo></p>
-                    <h4 data-pc-nombre></h4>
-                    <p class="texto-ayuda" data-pc-descripcion></p>
-                </div>
-                <div class="cotizacion-pc-resumen__importe">
-                    <strong data-pc-total></strong>
-                    <div class="grupo-acciones">
-                        ${estado.esPlantilla ? '' : '<button class="boton boton--contorno boton--compacto" type="button" data-editar-pc>Editar</button>'}
-                        <button class="boton boton--peligro boton--compacto" type="button" data-eliminar-pc>Quitar</button>
-                    </div>
-                </div>
-            </div>
-            <p class="cotizacion-pc-resumen__componentes" data-pc-componentes></p>`;
-        estado.tarjeta.querySelector('[data-pc-tipo]').textContent = estado.esPlantilla ? 'Plantilla' : 'Personalizada';
-        estado.tarjeta.querySelector('[data-pc-nombre]').textContent = estado.nombre;
-        estado.tarjeta.querySelector('[data-pc-descripcion]').textContent = estado.descripcion || 'Configuración de componentes para esta cotización.';
-        estado.tarjeta.querySelector('[data-pc-total]').textContent = `${estado.cantidad} PC${estado.cantidad === 1 ? '' : 's'} · ${moneda.format(totalComponentesModal(estado.componentes) * estado.cantidad)}`;
-        estado.tarjeta.querySelector('[data-pc-componentes]').textContent = resumenComponentesModal(estado.componentes);
-        estado.tarjeta.querySelector('[data-eliminar-pc]').addEventListener('click', () => {
-            estado.tarjeta.remove();
-            pcs.splice(pcs.indexOf(estado), 1);
-            actualizarEstadoPcsModal();
+        estado.fila.innerHTML = `
+            <td data-label="Concepto">
+                <strong data-pc-nombre></strong>
+                <small data-pc-tipo></small>
+                <p class="captura-descripcion" data-pc-descripcion hidden></p>
+                <details class="captura-pc__detalle">
+                    <summary>Ver componentes</summary>
+                    <ul data-pc-componentes></ul>
+                </details>
+                ${estado.esPlantilla ? '' : '<button class="boton boton--contorno boton--compacto" type="button" data-editar-pc>Editar PC</button>'}
+            </td>
+            <td data-label="Cantidad"><input data-pc-cantidad-fila type="number" min="1" max="100" step="1" inputmode="numeric" aria-label="Cantidad de equipos"></td>
+            <td data-label="Precio unitario"><output class="captura-precio" data-pc-precio aria-label="Precio por equipo"></output></td>
+            <td data-label="Importe"><output data-pc-total aria-label="Importe de la PC armada"></output></td>
+            <td data-label="Acciones"><button class="boton boton--contorno boton--compacto captura-eliminar" type="button" data-eliminar-pc aria-label="Quitar PC armada" title="Quitar PC armada"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></td>`;
+        const fila = estado.fila;
+        fila.querySelector('[data-pc-nombre]').textContent = estado.nombre;
+        fila.querySelector('[data-pc-tipo]').textContent = estado.esPlantilla ? 'PC armada · Plantilla' : 'PC armada · Personalizada';
+        const descripcion = fila.querySelector('[data-pc-descripcion]');
+        descripcion.textContent = estado.descripcion;
+        descripcion.hidden = !estado.descripcion;
+        const lista = fila.querySelector('[data-pc-componentes]');
+        estado.componentes.forEach((componente) => {
+            const item = document.createElement('li');
+            const tipo = etiquetasComponentesModal[componente.tipo] ?? 'Componente';
+            item.textContent = `${componente.cantidad} × ${tipo}: ${productoComponenteModal(componente)?.nombre ?? 'Producto no disponible'}`;
+            lista.append(item);
+        });
+        const controlCantidad = fila.querySelector('[data-pc-cantidad-fila]');
+        controlCantidad.value = estado.cantidad;
+        limitarAEnteros(controlCantidad);
+        controlCantidad.addEventListener('input', () => {
+            estado.cantidad = Number(controlCantidad.value);
+            controlCantidad.setAttribute('aria-invalid', String(!cantidadPcValida(estado.cantidad)));
             calcularTotales();
         });
-        estado.tarjeta.querySelector('[data-editar-pc]')?.addEventListener('click', (evento) => {
+        fila.querySelector('[data-eliminar-pc]').addEventListener('click', () => {
+            fila.remove();
+            pcs.splice(pcs.indexOf(estado), 1);
+            calcularTotales();
+            botonAgregarPc.focus();
+        });
+        fila.querySelector('[data-editar-pc]')?.addEventListener('click', (evento) => {
             abrirEditorPcModal(estado, evento.currentTarget);
         });
     }
 
-    function actualizarEstadoPcsModal() {
-        vacioPcs.hidden = pcs.length > 0;
-        raiz.querySelector('[data-contador-pcs]').textContent = pcs.length;
+    function cantidadPcValida(cantidad) {
+        return Number.isInteger(cantidad) && cantidad >= 1 && cantidad <= 100;
     }
 
     function crearPc(configuracion = {}, existente = null) {
-        const estado = existente || {
-            id: `pc-${Date.now()}-${pcs.length}`,
-            tarjeta: null,
-        };
+        const estado = existente || {fila: null};
         estado.esPlantilla = Boolean(configuracion.plantilla_id);
         estado.plantillaId = configuracion.plantilla_id || null;
         estado.nombre = configuracion.nombre || 'PC personalizada';
@@ -420,7 +429,9 @@
             pcs.push(estado);
         }
         actualizarResumenPcModal(estado);
-        actualizarEstadoPcsModal();
+        if (existente) {
+            invocadorDialogo = estado.fila.querySelector('[data-editar-pc]');
+        }
         calcularTotales();
         return estado;
     }
@@ -557,8 +568,12 @@
     }
 
     function abrirDialogoPcModal(invocador) {
+        if (dialogoPc.open) {
+            return;
+        }
+        dialogoPc.hidden = false;
         invocadorDialogo = invocador;
-        if (typeof dialogoPc.showModal === 'function' && !dialogoPc.open) {
+        if (typeof dialogoPc.showModal === 'function') {
             dialogoPc.showModal();
         } else {
             dialogoPc.hidden = false;
@@ -567,6 +582,8 @@
     }
 
     function finalizarDialogoPcModal() {
+        dialogoOpciones.hidden = true;
+        botonVolverOpciones.hidden = true;
         dialogoPlantillas.hidden = true;
         dialogoEditor.hidden = true;
         editorPc.replaceChildren();
@@ -586,9 +603,24 @@
         finalizarDialogoPcModal();
     }
 
-    function abrirPlantillasPcModal(invocador) {
+    function mostrarOpcionesPcModal() {
+        dialogoTitulo.textContent = 'Agregar PC armada';
+        dialogoInstruccion.textContent = 'Usa una configuración guardada o elige los componentes para esta cotización.';
+        dialogoOpciones.hidden = false;
+        botonVolverOpciones.hidden = true;
+        dialogoPlantillas.hidden = true;
+        dialogoEditor.hidden = true;
+        editorPc.replaceChildren();
+        editorActivo = null;
+        abrirDialogoPcModal(botonAgregarPc);
+        botonAbrirPlantillas.focus();
+    }
+
+    function abrirPlantillasPcModal() {
         dialogoTitulo.textContent = 'Agregar PC de plantilla';
         dialogoInstruccion.textContent = 'Elige una configuración guardada para agregarla a la cotización.';
+        dialogoOpciones.hidden = true;
+        botonVolverOpciones.hidden = false;
         dialogoPlantillas.hidden = false;
         dialogoEditor.hidden = true;
         opcionesPlantillas.replaceChildren();
@@ -609,6 +641,10 @@
             boton.textContent = 'Agregar esta PC';
             boton.addEventListener('click', () => {
                 const cantidad = Number(cantidadControl.value);
+                if (!cantidadPcValida(cantidad)) {
+                    cantidadControl.reportValidity();
+                    return;
+                }
                 crearPc({
                     nombre: plantilla.nombre,
                     descripcion: plantilla.descripcion,
@@ -622,6 +658,7 @@
             cantidadEtiqueta.textContent = 'Cantidad de equipos';
             const cantidadControl = document.createElement('input');
             cantidadControl.type = 'number';
+            cantidadControl.required = true;
             cantidadControl.min = '1';
             cantidadControl.max = '100';
             cantidadControl.step = '1';
@@ -631,17 +668,20 @@
             tarjeta.append(nombre, descripcion, componentes, cantidadEtiqueta, boton);
             opcionesPlantillas.append(tarjeta);
         });
-        abrirDialogoPcModal(invocador);
+        botonVolverOpciones.focus();
     }
 
     function abrirEditorPcModal(estado = null, invocador = botonAbrirPersonalizar) {
         editorActivo = {estado};
         dialogoTitulo.textContent = estado ? 'Editar PC personalizada' : 'Personalizar PC';
         dialogoInstruccion.textContent = 'Selecciona los componentes que formarán parte de esta PC.';
+        dialogoOpciones.hidden = true;
+        botonVolverOpciones.hidden = Boolean(estado);
         dialogoPlantillas.hidden = true;
         dialogoEditor.hidden = false;
         renderizarEditorPcModal(estado || {});
         abrirDialogoPcModal(invocador);
+        editorPc.querySelector('[data-editor-nombre]')?.focus();
     }
 
     function guardarEditorPcModal() {
@@ -653,7 +693,7 @@
         if (!nombre) {
             errores.push('Escribe el nombre de la PC.');
         }
-        if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > 100) {
+        if (!cantidadPcValida(cantidad)) {
             errores.push('La cantidad de equipos debe ser un entero entre 1 y 100.');
         }
         if (componentes.length === 0) {
@@ -672,48 +712,29 @@
         cerrarDialogoPcModal();
     }
 
-    function importePcs() {
-        return pcs.reduce((totalPc, pc) => totalPc + pc.componentes.reduce((total, componente) => {
-            const productoId = componente.producto_id ?? componente.producto?.id ?? componente.querySelector?.('[data-pc-producto]')?.value;
-            const cantidad = componente.cantidad ?? componente.querySelector?.('[data-pc-cantidad]')?.value;
-            const producto = datos.catalogo.find((elemento) => String(elemento.id) === String(productoId));
-            return total + (producto?.precio || 0) * (Number(cantidad) || 0);
-        }, 0) * pc.cantidad, 0);
-    }
-
     function calcularTotales() {
-        const importes = filas.map((fila) => {
+        const totalConceptos = filas.reduce((suma, fila) => {
             const importe = importeFila(fila);
-            fila.subtotal.textContent = moneda.format(importe.total);
-            return importe;
-        });
-        const bruto = importes.reduce((suma, importe) => suma + importe.bruto, 0);
-        const descuentoLineas = importes.reduce((suma, importe) => suma + importe.descuento, 0);
-        const brutoPc = importePcs();
-        const brutoTotal = bruto + brutoPc;
-        const totalLineas = brutoTotal - descuentoLineas;
-        const porcentajeGeneral = Math.min(Math.max(Number(descuentoGeneral.value) || 0, 0), 10);
-        const descuento = descuentoLineas + totalLineas * porcentajeGeneral / 100;
-        const total = brutoTotal - descuento;
+            fila.subtotal.textContent = moneda.format(importe);
+            return suma + importe;
+        }, 0);
+        const totalPcs = pcs.reduce((suma, pc) => {
+            const precio = totalComponentesModal(pc.componentes);
+            pc.fila.querySelector('[data-pc-precio]').textContent = moneda.format(precio);
+            const cantidadValida = cantidadPcValida(pc.cantidad);
+            const importe = cantidadValida ? precio * pc.cantidad : 0;
+            pc.fila.querySelector('[data-pc-total]').textContent = cantidadValida ? moneda.format(importe) : '—';
+            return suma + importe;
+        }, 0);
+        const total = totalConceptos + totalPcs;
         const subtotalSinIva = total / 1.16;
         const iva = total - subtotalSinIva;
 
-        raiz.querySelector('[data-total-bruto]').textContent = moneda.format(brutoTotal);
-        raiz.querySelector('[data-total-descuento]').textContent = `−${moneda.format(descuento)}`;
         raiz.querySelector('[data-total-subtotal]').textContent = moneda.format(subtotalSinIva);
         raiz.querySelector('[data-total-iva]').textContent = moneda.format(iva);
         raiz.querySelector('[data-total-final]').textContent = moneda.format(total);
-        raiz.querySelector('[data-contador-conceptos]').textContent = filas.length;
+        raiz.querySelector('[data-contador-conceptos]').textContent = filas.length + pcs.length;
         actualizarVisibilidadConceptos();
-        pcs.forEach((pc) => {
-            const total = pc.componentes.reduce((suma, componente) => {
-                const productoId = componente.producto_id ?? componente.querySelector?.('[data-pc-producto]')?.value;
-                const cantidad = componente.cantidad ?? componente.querySelector?.('[data-pc-cantidad]')?.value;
-                const producto = datos.catalogo.find((elemento) => String(elemento.id) === String(productoId));
-                return suma + (producto?.precio || 0) * (Number(cantidad) || 0);
-            }, 0) * pc.cantidad;
-            pc.tarjeta.querySelector('[data-pc-total]').textContent = `${pc.cantidad} PC${pc.cantidad === 1 ? '' : 's'} · ${moneda.format(total)}`;
-        });
     }
 
     function validar() {
@@ -722,33 +743,29 @@
             errores.push('Selecciona un cliente de la lista de resultados.');
         }
         if (filas.every((fila) => !fila.elemento) && pcs.length === 0) {
-            errores.push('Agrega al menos un producto, servicio o PC personalizada.');
+            errores.push('Agrega al menos un producto, servicio o PC armada.');
         }
-        filas.forEach((fila, indice) => {
+        filas.forEach((fila) => {
+            const numeroFila = fila.fila.sectionRowIndex + 1;
             if (!fila.elemento) {
                 if (pcs.length === 0) {
-                    errores.push(`Selecciona el concepto de la fila ${indice + 1}.`);
+                    errores.push(`Selecciona el concepto de la fila ${numeroFila}.`);
                 }
                 return;
             }
-            if (!fila.descripcion.value.trim()) {
-                errores.push(`Escribe la descripción de la fila ${indice + 1}.`);
-            }
             if (Number(fila.cantidad.value) <= 0) {
-                errores.push(`La cantidad de la fila ${indice + 1} debe ser mayor que cero.`);
+                errores.push(`La cantidad de la fila ${numeroFila} debe ser mayor que cero.`);
             } else if (!Number.isInteger(Number(fila.cantidad.value))) {
-                errores.push(`La cantidad de la fila ${indice + 1} debe ser un número entero.`);
+                errores.push(`La cantidad de la fila ${numeroFila} debe ser un número entero.`);
             }
-            if (Number(fila.precio.value) <= 0) {
-                errores.push(`El precio de la fila ${indice + 1} debe ser mayor que cero.`);
-            }
-            if (Number(fila.descuento.value) < 0 || Number(fila.descuento.value) > 100) {
-                errores.push(`El descuento de la fila ${indice + 1} debe estar entre 0 y 100%.`);
-            } else if (!Number.isInteger(Number(fila.descuento.value))) {
-                errores.push(`El descuento de la fila ${indice + 1} debe ser un número entero.`);
+            if (precioCatalogo(fila) <= 0) {
+                errores.push(`El precio de la fila ${numeroFila} debe ser mayor que cero.`);
             }
         });
         pcs.forEach((pc, indicePc) => {
+            if (!cantidadPcValida(pc.cantidad)) {
+                errores.push(`La cantidad de «${pc.nombre}» debe ser un entero entre 1 y 100.`);
+            }
             if (!pc.nombre.trim()) {
                 errores.push(`Escribe el nombre de la PC ${indicePc + 1}.`);
             }
@@ -761,9 +778,6 @@
                 }
             });
         });
-        if (!Number.isInteger(Number(descuentoGeneral.value))) {
-            errores.push('El descuento general debe ser un número entero.');
-        }
         return errores;
     }
 
@@ -797,10 +811,10 @@
                 tipo: fila.tipo.value,
                 producto_id: fila.tipo.value === 'producto' ? fila.elemento?.id : null,
                 servicio_id: fila.tipo.value === 'servicio' ? fila.elemento?.id : null,
-                descripcion: fila.descripcion.value.trim(),
+                descripcion: fila.descripcion.textContent.trim(),
                 cantidad: Number(fila.cantidad.value),
-                precio_unitario: Number(fila.precio.value),
-                porcentaje_descuento: Number(fila.descuento.value),
+                precio_unitario: precioCatalogo(fila),
+                porcentaje_descuento: 0,
             })),
             pc_armadas: pcs.map((pc) => ({
                 nombre: pc.nombre.trim(),
@@ -853,15 +867,15 @@
         }
     });
 
-    botonesAgregar.forEach((boton) => boton.addEventListener('click', crearFila));
-        botonAbrirPlantillas.addEventListener('click', () => abrirPlantillasPcModal(botonAbrirPlantillas));
-        botonAbrirPersonalizar.addEventListener('click', () => abrirEditorPcModal());
-        botonCerrarDialogo.addEventListener('click', cerrarDialogoPcModal);
-        botonCancelarEdicion.addEventListener('click', cerrarDialogoPcModal);
-        botonGuardarEdicion.addEventListener('click', guardarEditorPcModal);
-        dialogoPc.addEventListener('close', finalizarDialogoPcModal);
-    descuentoGeneral.addEventListener('input', calcularTotales);
-    limitarAEnteros(descuentoGeneral);
+    botonAgregarConcepto.addEventListener('click', crearFila);
+    botonAgregarPc.addEventListener('click', mostrarOpcionesPcModal);
+    botonVolverOpciones.addEventListener('click', mostrarOpcionesPcModal);
+    botonAbrirPlantillas.addEventListener('click', abrirPlantillasPcModal);
+    botonAbrirPersonalizar.addEventListener('click', () => abrirEditorPcModal());
+    botonCerrarDialogo.addEventListener('click', cerrarDialogoPcModal);
+    botonCancelarEdicion.addEventListener('click', cerrarDialogoPcModal);
+    botonGuardarEdicion.addEventListener('click', guardarEditorPcModal);
+    dialogoPc.addEventListener('close', finalizarDialogoPcModal);
     configurarCliente();
     calcularTotales();
 })();

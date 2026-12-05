@@ -7,8 +7,9 @@
     <section class="bloque-administrativo">
         <div class="encabezado-seccion">
             <div>
-                <p class="ceja-seccion">Inventario</p>
-                <h2>Editar PC armada</h2>
+                <p class="ceja-seccion">Configuración reutilizable</p>
+                <h2>Editar {{ $pcArmada->nombre }}</h2>
+                <p>Ajusta la plantilla sin modificar las cotizaciones que ya la utilizaron.</p>
             </div>
         </div>
         <form method="POST" action="{{ route('inventario.pc-armadas.actualizar', $pcArmada) }}" class="formulario-administrativo">

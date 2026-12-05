@@ -7,7 +7,11 @@
 
     <section class="bloque-administrativo" aria-labelledby="titulo-registrar-servicio">
         <div class="encabezado-seccion encabezado-seccion--acciones">
-            <h2 id="titulo-registrar-servicio">Registrar servicio</h2>
+            <div>
+                <p class="ceja-seccion">Nuevo registro</p>
+                <h2 id="titulo-registrar-servicio">Registrar servicio</h2>
+                <p>Define el alcance, la unidad de cobro y el precio que aparecerá al cotizar.</p>
+            </div>
             <div class="grupo-acciones">
                 <x-boton variante="contorno" :href="route('inventario.servicios.listado')">Regresar al listado</x-boton>
             </div>

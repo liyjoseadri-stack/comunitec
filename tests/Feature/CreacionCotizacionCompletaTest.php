@@ -82,7 +82,7 @@ class CreacionCotizacionCompletaTest extends TestCase
             ->assertOk()
             ->assertSee('Borrador de cotización')
             ->assertSee('Buscar cliente por nombre o RFC')
-            ->assertSee('Productos y servicios')
+            ->assertSee('Conceptos de la cotización')
             ->assertSee('Subtotal sin IVA')
             ->assertSee('Guardar cotización')
             ->assertSee('data-creador-cotizacion', false);
@@ -95,7 +95,8 @@ class CreacionCotizacionCompletaTest extends TestCase
 
         $script = file_get_contents(public_path('js/creador-cotizacion.js'));
         $this->assertStringContainsString('class="captura-descripcion"', $script);
-        $this->assertStringContainsString('readonly', $script);
+        $this->assertStringNotContainsString('captura-descuento', $script);
+        $this->assertStringContainsString('porcentaje_descuento: 0', $script);
     }
 
     public function test_la_descripcion_del_catalogo_no_puede_sustituirse_desde_la_solicitud(): void

@@ -252,6 +252,29 @@ class PanelReportesTest extends TestCase
             ->assertSee('No hay ventas en este mes.');
     }
 
+    public function test_el_resumen_muestra_solo_seis_indicadores_comerciales_relevantes(): void
+    {
+        $usuario = Usuario::factory()->create([
+            'rol' => Usuario::ROL_CONSULTA,
+        ]);
+
+        $respuesta = $this->actingAs($usuario)->get('/reportes?mes=2026-09');
+
+        $respuesta->assertOk()
+            ->assertSeeText('Total vendido')
+            ->assertSeeText('Ventas cerradas')
+            ->assertSeeText('Porcentaje de aceptación')
+            ->assertSeeText('Cotizaciones generadas')
+            ->assertSeeText('Cotizaciones pendientes')
+            ->assertSeeText('Cotizaciones vencidas')
+            ->assertDontSeeText('Borradores')
+            ->assertDontSeeText('Rechazadas')
+            ->assertDontSeeText('Canceladas')
+            ->assertDontSeeText('Convertidas en venta');
+
+        $this->assertSame(6, substr_count($respuesta->getContent(), 'data-indicador-bento'));
+    }
+
     public function test_el_panel_rechaza_un_mes_invalido_con_mensaje_en_espanol(): void
     {
         $usuario = Usuario::factory()->create([
@@ -377,22 +400,16 @@ class PanelReportesTest extends TestCase
         $this->actingAs($usuario)
             ->get('/reportes')
             ->assertOk()
-            ->assertSee('aria-describedby="descripcion-cotizaciones"', false)
-            ->assertSee('id="descripcion-cotizaciones"', false)
-            ->assertSee('Desglose por estado de las cotizaciones registradas en el periodo.')
-            ->assertSee('aria-describedby="descripcion-ventas"', false)
-            ->assertSee('id="descripcion-ventas"', false)
-            ->assertSee('Aceptación, operaciones cerradas e importe acumulado del periodo.')
+            ->assertSee('aria-describedby="descripcion-indicadores"', false)
+            ->assertSee('id="descripcion-indicadores"', false)
+            ->assertSee('Seis indicadores de ventas, conversión y cotizaciones que requieren seguimiento.')
             ->assertSee('aria-describedby="descripcion-actividad"', false)
             ->assertSee('id="descripcion-actividad"', false)
             ->assertSee('Los movimientos más recientes del mes seleccionado.')
-            ->assertSee('Borradores')
-            ->assertSee('Pendientes')
-            ->assertSee('Aceptadas')
-            ->assertSee('Rechazadas')
-            ->assertSee('Canceladas')
-            ->assertSee('Vencidas')
-            ->assertSee('Convertidas en venta')
+            ->assertSee('Cotizaciones pendientes')
+            ->assertSee('Requieren seguimiento')
+            ->assertSee('Cotizaciones vencidas')
+            ->assertSee('Sin cierre en vigencia')
             ->assertDontSee('aria-label="Tipos de reporte"', false);
     }
 

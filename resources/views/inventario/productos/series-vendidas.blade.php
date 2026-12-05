@@ -7,8 +7,9 @@
     <section class="bloque-administrativo" aria-labelledby="titulo-series-vendidas">
         <div class="encabezado-seccion encabezado-seccion--acciones">
             <div>
-                <h2 id="titulo-series-vendidas">Historial de números de serie entregados</h2>
-                <p>Consulta el producto, la venta y el cliente relacionados con cada serie.</p>
+                <p class="ceja-seccion">Trazabilidad de inventario</p>
+                <h2 id="titulo-series-vendidas">Historial de números de serie entregados <span class="contador-titulo">{{ $seriesVendidas->count() }}</span></h2>
+                <p>Relaciona cada número de serie con el producto, la venta y el cliente que lo recibió.</p>
             </div>
         </div>
         @if ($seriesVendidas->isNotEmpty())
@@ -26,7 +27,7 @@
                         @foreach ($seriesVendidas as $serie)
                             <tr>
                                 <th scope="row" data-etiqueta="Serie"><strong>{{ $serie->numero_serie }}</strong></th>
-                                <td data-etiqueta="Producto">{{ $serie->producto?->nombre }}</td>
+                                <td data-etiqueta="Producto"><strong>{{ $serie->producto?->nombre ?? 'Producto no disponible' }}</strong></td>
                                 <td data-etiqueta="Venta">
                                     <x-grupo-acciones-fila>
                                         <x-boton compacto variante="contorno" :href="route('ventas.detalle', $serie->partidaVenta->venta)">{{ $serie->partidaVenta->venta->folio }}</x-boton>

@@ -37,7 +37,7 @@ for (const ancho of [320, 375, 768, 1024, 1440]) {
         assert.equal(vacia['min-width'], '0');
         assert.equal(listado['min-width'], ancho <= 768 ? '0' : '54rem');
         const captura = declaraciones(['.tabla-registros', '.tabla-captura-cotizacion', '.tabla-registros.tabla-captura-cotizacion'], ancho);
-        assert.equal(captura['min-width'], ancho <= 1200 ? '0' : '86rem');
+        assert.equal(captura['min-width'], '0');
         assert.equal(instruccion.display, ancho <= 768 ? 'block' : 'none');
         if (ancho <= 768) {
             const celda = declaraciones(['.tabla-adaptable tbody td'], ancho);

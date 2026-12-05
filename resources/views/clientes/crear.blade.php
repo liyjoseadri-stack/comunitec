@@ -5,11 +5,15 @@
 @section('contexto_carga', 'formulario')
 @section('contenido')
 
-    <section class="bloque-administrativo" aria-labelledby="titulo-registrar-cliente">
+    <section class="bloque-administrativo modulo-comercial modulo-comercial--clientes" aria-labelledby="titulo-registrar-cliente">
         <div class="encabezado-seccion encabezado-seccion--acciones">
-            <h2 id="titulo-registrar-cliente">Registrar cliente</h2>
+            <div>
+                <p class="ceja-seccion">Directorio comercial</p>
+                <h2 id="titulo-registrar-cliente">Registrar cliente</h2>
+                <p>Captura una sola vez los datos que se reutilizarán en cotizaciones y comprobantes.</p>
+            </div>
             <div class="grupo-acciones">
-                <x-boton variante="contorno" :href="route('clientes.listado')">Regresar al listado</x-boton>
+                <x-boton variante="contorno" :href="route('clientes.listado')">Volver a clientes</x-boton>
             </div>
         </div>
         <form class="formulario-administrativo formulario-dos-columnas" method="POST" action="{{ route('clientes.guardar') }}">

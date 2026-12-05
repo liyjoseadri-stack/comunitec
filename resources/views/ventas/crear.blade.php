@@ -13,7 +13,7 @@
     @endphp
 
     <div class="flujo-registro-venta">
-        <section class="bloque-administrativo" aria-labelledby="titulo-resumen-origen">
+        <section class="bloque-administrativo modulo-comercial modulo-comercial--ventas" aria-labelledby="titulo-resumen-origen">
             <div class="encabezado-seccion encabezado-seccion--venta encabezado-seccion--acciones">
                 <div>
                     <p class="sobrelinea">Información de consulta</p>
@@ -53,7 +53,7 @@
             </x-tabla-responsive>
         </section>
 
-        <section class="bloque-administrativo bloque-captura-venta" aria-labelledby="titulo-datos-cierre">
+        <section class="bloque-administrativo bloque-captura-venta modulo-comercial modulo-comercial--ventas" aria-labelledby="titulo-datos-cierre">
             <div class="encabezado-seccion encabezado-seccion--venta">
                 <div>
                     <p class="sobrelinea">Paso final</p>

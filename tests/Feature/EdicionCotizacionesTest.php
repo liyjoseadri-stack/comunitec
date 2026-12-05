@@ -320,7 +320,7 @@ class EdicionCotizacionesTest extends TestCase
         $this->get("/cotizaciones/{$cotizacion->id}")->assertOk()
             ->assertSee('El descuento debe ser 0 (sin descuento) o estar entre 5% y 10%.')
             ->assertSee('value="Administración"', false)
-            ->assertSee('value="3"', false);
+            ->assertDontSee('Descuento global (%)');
     }
 
     public function test_cancelar_relee_el_estado_y_libera_una_aceptacion_reciente(): void

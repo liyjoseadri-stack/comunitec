@@ -7,7 +7,11 @@
 
     <section class="bloque-administrativo" aria-labelledby="titulo-editar-producto">
         <div class="encabezado-seccion encabezado-seccion--acciones">
-            <h2 id="titulo-editar-producto">Editar producto</h2>
+            <div>
+                <p class="ceja-seccion">{{ $producto->codigo }}</p>
+                <h2 id="titulo-editar-producto">Editar {{ $producto->nombre }}</h2>
+                <p>Actualiza los datos del catálogo y registra el motivo si ajustas existencias.</p>
+            </div>
             <div class="grupo-acciones">
                 <x-boton variante="contorno" :href="route('inventario.productos.detalle', $producto)">Cancelar</x-boton>
             </div>

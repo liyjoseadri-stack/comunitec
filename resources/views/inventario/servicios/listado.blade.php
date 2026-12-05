@@ -5,12 +5,16 @@
 @section('contenido')
     <section class="bloque-administrativo">
         <div class="encabezado-seccion encabezado-seccion--acciones">
-            <h2>Servicios registrados <span class="contador-titulo">{{ $servicios->total() }}</span></h2>
+            <div>
+                <p class="ceja-seccion">Catálogo de inventario</p>
+                <h2>Servicios <span class="contador-titulo">{{ $servicios->total() }}</span></h2>
+                <p>Administra conceptos, unidades y precios disponibles para cotizar.</p>
+            </div>
             <div class="grupo-acciones">
                 <x-boton :href="route('inventario.servicios.crear')">Registrar servicio</x-boton>
             </div>
         </div>
-        <form class="formulario-filtros" method="GET">
+        <form class="formulario-filtros" method="GET" aria-label="Filtrar servicios">
             <div class="campo-formulario">
                 <label for="buscar">Buscar</label>
                 <input id="buscar" name="buscar" value="{{ request('buscar') }}" placeholder="Nombre o código">
@@ -41,7 +45,6 @@
             <table class="tabla-registros tabla-adaptable">
                 <thead>
                     <tr>
-                        <th scope="col">Código</th>
                         <th scope="col">Servicio</th>
                         <th scope="col">Categoría</th>
                         <th scope="col">Unidad</th>
@@ -53,11 +56,13 @@
                 <tbody>
                     @forelse ($servicios as $servicio)
                         <tr>
-                            <td data-etiqueta="Código">{{ $servicio->codigo }}</td>
-                            <th scope="row" data-etiqueta="Servicio"><strong>{{ $servicio->nombre }}</strong></th>
+                            <th scope="row" data-etiqueta="Servicio">
+                                <strong>{{ $servicio->nombre }}</strong>
+                                <span class="detalle-tabla">{{ $servicio->codigo }}</span>
+                            </th>
                             <td data-etiqueta="Categoría">{{ $servicio->categoria?->nombre }}</td>
                             <td data-etiqueta="Unidad">{{ $servicio->unidad }}</td>
-                            <td data-etiqueta="Precio">${{ number_format((float) $servicio->precio, 2) }}</td>
+                            <td data-etiqueta="Precio"><strong>${{ number_format((float) $servicio->precio, 2) }}</strong></td>
                             <td data-etiqueta="Estado"><x-insignia-estado :estado="$servicio->activo ? 'activo' : 'inactivo'" /></td>
                             <td data-etiqueta="Acciones" class="acciones-tabla">
                                 <x-grupo-acciones-fila>
@@ -79,7 +84,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="tabla-estado-vacio">
+                            <td colspan="6" class="tabla-estado-vacio">
                                 <x-estado-vacio mensaje="No hay servicios con estos filtros.">
                                     <x-slot:acciones>
                                         <x-boton variante="contorno" :href="route('inventario.servicios.crear')">Registrar servicio</x-boton>

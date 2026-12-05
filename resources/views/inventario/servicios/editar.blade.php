@@ -7,7 +7,11 @@
 
     <section class="bloque-administrativo" aria-labelledby="titulo-editar-servicio">
         <div class="encabezado-seccion encabezado-seccion--acciones">
-            <h2 id="titulo-editar-servicio">Editar servicio</h2>
+            <div>
+                <p class="ceja-seccion">{{ $servicio->codigo }}</p>
+                <h2 id="titulo-editar-servicio">Editar {{ $servicio->nombre }}</h2>
+                <p>Los cambios se aplican a nuevas cotizaciones; el historial conserva sus datos.</p>
+            </div>
             <div class="grupo-acciones">
                 <x-boton variante="contorno" :href="route('inventario.servicios.detalle', $servicio)">Cancelar</x-boton>
             </div>

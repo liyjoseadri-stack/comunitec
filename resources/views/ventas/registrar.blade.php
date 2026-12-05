@@ -4,11 +4,12 @@
 
 @section('contenido')
 
-    <section class="bloque-administrativo" aria-labelledby="titulo-cotizaciones-aceptadas">
+    <section class="bloque-administrativo modulo-comercial modulo-comercial--ventas" aria-labelledby="titulo-cotizaciones-aceptadas">
         <div class="encabezado-seccion encabezado-seccion--acciones">
             <div>
+                <p class="ceja-seccion">Conversión a venta</p>
                 <h2 id="titulo-cotizaciones-aceptadas">Cotizaciones aceptadas por registrar <span class="contador-titulo">{{ $totalCotizacionesAceptadas }}</span></h2>
-                <p>Selecciona una cotización aceptada para confirmar el método de pago y registrar las series entregadas.</p>
+                <p>Selecciona una operación para confirmar el pago y documentar las series que recibe el cliente.</p>
             </div>
         </div>
         @if ($totalCotizacionesAceptadas > $cotizacionesAceptadas->count())

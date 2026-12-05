@@ -4,11 +4,15 @@
 @section('contexto_carga', 'listado')
 
 @section('contenido')
-    <section class="bloque-administrativo" aria-labelledby="titulo-registradas">
+    <section class="bloque-administrativo modulo-comercial modulo-comercial--cotizaciones" aria-labelledby="titulo-registradas">
         <div class="encabezado-seccion encabezado-seccion--acciones">
-            <h2 id="titulo-registradas">
-                {{ $estadoFiltrado === 'aceptada' ? 'Cotizaciones listas para venta' : 'Cotizaciones registradas' }} <span class="contador-titulo">{{ $cotizaciones->total() }}</span>
-            </h2>
+            <div>
+                <p class="ceja-seccion">Seguimiento comercial</p>
+                <h2 id="titulo-registradas">
+                    {{ $estadoFiltrado === 'aceptada' ? 'Cotizaciones listas para venta' : 'Cotizaciones registradas' }} <span class="contador-titulo">{{ $cotizaciones->total() }}</span>
+                </h2>
+                <p>{{ $estadoFiltrado === 'aceptada' ? 'Selecciona una cotización aceptada para continuar con el registro de la venta.' : 'Consulta el cliente, estado e importe de cada propuesta comercial.' }}</p>
+            </div>
         </div>
         <x-tabla-responsive etiqueta="Cotizaciones registradas" adaptable>
             <table class="tabla-registros tabla-adaptable tabla-catalogo">

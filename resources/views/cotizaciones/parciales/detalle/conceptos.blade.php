@@ -1,4 +1,22 @@
-            <section class="bloque-administrativo" aria-labelledby="titulo-conceptos-cotizacion">
+            <section class="bloque-administrativo modulo-comercial modulo-comercial--cotizaciones" aria-labelledby="titulo-conceptos-cotizacion">
+                @php
+                    $puedeAgregarConcepto = $puedeEditar && in_array($cotizacion->estado, ['borrador', 'pendiente'], true);
+                    $abrirCaptura = $errors->any() && old('formulario_cotizacion') === 'agregar-concepto';
+                @endphp
+                <div class="encabezado-seccion encabezado-seccion--acciones">
+                    <h2 id="titulo-conceptos-cotizacion">Conceptos de la cotización</h2>
+                    @if ($puedeAgregarConcepto)
+                        <x-boton variante="contorno" data-abrir-cotizacion aria-controls="captura-concepto-cotizacion" :aria-expanded="$abrirCaptura ? 'true' : 'false'">
+                            Agregar concepto
+                        </x-boton>
+                    @endif
+                </div>
+                @if ($puedeEditar && $cotizacion->estado === 'aceptada')
+                    <p class="ayuda-campo">Si modificas un concepto, se liberarán las piezas reservadas y la cotización volverá a Pendiente.</p>
+                @endif
+                @if ($puedeAgregarConcepto)
+                    @include('cotizaciones.parciales.detalle.formulario-concepto')
+                @endif
                 @foreach ($cotizacion->configuracionesPc as $configuracionPc)
                     @php
                         $partidasPc = $cotizacion->partidas
@@ -49,7 +67,6 @@
                         <p class="texto-ayuda">Esta PC se administra como un solo concepto. Sus componentes se reservan individualmente al aceptar la cotización.</p>
                     </article>
                 @endforeach
-                <h2 id="titulo-conceptos-cotizacion">Conceptos de la cotización</h2>
                 <x-tabla-responsive etiqueta="Productos y servicios de la cotización" class="contenedor-partidas" :vacia="$cotizacion->partidas->isEmpty()">
                     <table class="tabla-registros tabla-partidas">
                         <thead>
@@ -65,7 +82,6 @@
                                 <th scope="col">
                                     Precio
                                 </th>
-                                <th scope="col">Descuento</th>
                                 <th scope="col">
                                     Subtotal
                                 </th>
@@ -79,7 +95,7 @@
                             @forelse ($partidasSinPc as $partida)
                                 @if (! $partida->configuracion_pc_cotizacion_id && $puedeEditar && in_array($cotizacion->estado, ['borrador', 'pendiente', 'aceptada'], true))
                                     <tr>
-                                        <td colspan="8">
+                                        <td colspan="7">
                                             <details>
                                                 <summary>Editar concepto: {{ $partida->descripcion }}</summary>
                                                 <form class="formulario-administrativo" method="post" action="{{ route('cotizaciones.partidas.actualizar', [$cotizacion, $partida]) }}">
@@ -124,20 +140,7 @@
                                                             >
                                                         </label>
                                                     @endif
-                                                    <label>
-                                                        Descuento del concepto (%)
-                                                        <input
-                                                            type="number"
-                                                            name="porcentaje_descuento"
-                                                            value="{{ (float) $partida->porcentaje_descuento }}"
-                                                            min="0"
-                                                            max="100"
-                                                            step="1"
-                                                            inputmode="numeric"
-                                                            data-entero
-                                                            required
-                                                        >
-                                                    </label>
+                                                    <input type="hidden" name="porcentaje_descuento" value="0">
                                                     <button type="submit">
                                                         Guardar cambios
                                                     </button>
@@ -167,15 +170,6 @@
                                         ${{ $partida->precio_unitario }}
                                     </td>
                                     <td>
-                                        @if ((float) $partida->porcentaje_descuento > 0)
-                                            {{ number_format((float) $partida->porcentaje_descuento, 2) }}% en concepto
-                                        @elseif ((float) $cotizacion->porcentaje_descuento > 0)
-                                            {{ number_format((float) $cotizacion->porcentaje_descuento, 2) }}% global
-                                        @else
-                                            Sin descuento
-                                        @endif
-                                    </td>
-                                    <td>
                                         ${{ $partida->subtotal }}
                                     </td>
                                     <td>
@@ -198,14 +192,8 @@
                             @empty
                                 @if ($cotizacion->configuracionesPc->isEmpty())
                                 <tr>
-                                    <td colspan="8" class="tabla-estado-vacio">
-                                        <x-estado-vacio mensaje="Esta cotización todavía no tiene conceptos.">
-                                            <x-slot:acciones>
-                                                @if ($puedeEditar && in_array($cotizacion->estado, ['borrador', 'pendiente'], true))
-                                                    <x-boton variante="contorno" href="#tipo-partida">Agregar concepto</x-boton>
-                                                @endif
-                                            </x-slot:acciones>
-                                        </x-estado-vacio>
+                                    <td colspan="7" class="tabla-estado-vacio">
+                                        <x-estado-vacio mensaje="Esta cotización todavía no tiene conceptos." />
                                     </td>
                                 </tr>
                                 @endif
@@ -213,5 +201,5 @@
                         </tbody>
                     </table>
                 </x-tabla-responsive>
-                <p><strong>Total: ${{ $cotizacion->total }}</strong></p>
+                <p class="total-detalle-cotizacion"><strong>Total: ${{ number_format((float) $cotizacion->total, 2) }} MXN</strong></p>
             </section>

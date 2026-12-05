@@ -5,9 +5,13 @@
 @section('contenido')
     <section class="bloque-administrativo" aria-labelledby="titulo-informacion-producto">
         <div class="encabezado-seccion encabezado-seccion--acciones">
-            <div class="grupo-acciones">
-                <h2 id="titulo-informacion-producto">Información del producto</h2>
+            <div>
+                <p class="ceja-seccion">{{ $producto->codigo }}</p>
+                <div class="grupo-acciones">
+                <h2 id="titulo-informacion-producto">{{ $producto->nombre }}</h2>
                 <x-insignia-estado :estado="$producto->activo ? 'activo' : 'inactivo'" />
+                </div>
+                <p>Información del producto, existencias y trazabilidad de sus unidades.</p>
             </div>
             <div class="grupo-acciones">
                 <x-boton variante="contorno" :href="route('inventario.productos.listado')">Regresar al listado</x-boton>
@@ -24,14 +28,16 @@
             <div><dt>Componente para PC</dt><dd>{{ \App\Models\Producto::etiquetaTipoComponentePc($producto->tipo_componente_pc) }}</dd></div>
             <div><dt>Unidad</dt><dd>{{ $producto->unidad }}</dd></div>
             <div><dt>Precio con IVA</dt><dd>${{ number_format((float) $producto->precio, 2) }}</dd></div>
-            <div><dt>Existencias</dt><dd>{{ $producto->existencias }}</dd></div>
+            <div><dt>Existencias</dt><dd>{{ number_format((int) $producto->existencias) }} {{ $producto->unidad }}</dd></div>
             <div><dt>Números de serie</dt><dd>{{ $producto->requiere_numero_serie ? 'Se capturan al registrar la venta' : 'No requeridos' }}</dd></div>
             <div class="detalle-ancho"><dt>Descripción</dt><dd>{{ $producto->descripcion ?: 'Sin descripción' }}</dd></div>
         </dl>
     </section>
 
     <section class="bloque-administrativo" aria-labelledby="titulo-movimientos-existencias">
-        <h2 id="titulo-movimientos-existencias">Historial de ajustes de existencias</h2>
+        <div class="encabezado-seccion">
+            <div><p class="ceja-seccion">Trazabilidad</p><h2 id="titulo-movimientos-existencias">Historial de ajustes de existencias</h2></div>
+        </div>
         <x-tabla-responsive etiqueta="Ajustes manuales de existencias del producto" adaptable :vacia="$producto->movimientosExistencias->isEmpty()">
             <table class="tabla-registros tabla-adaptable">
                 <thead>
@@ -65,7 +71,9 @@
     </section>
 
     <section class="bloque-administrativo" aria-labelledby="titulo-series-vendidas-producto">
-        <h2 id="titulo-series-vendidas-producto">Historial de series vendidas</h2>
+        <div class="encabezado-seccion">
+            <div><p class="ceja-seccion">Unidades entregadas</p><h2 id="titulo-series-vendidas-producto">Historial de series vendidas</h2></div>
+        </div>
         <x-tabla-responsive etiqueta="Series vendidas del producto" adaptable :vacia="$producto->seriesVendidas->isEmpty()">
             <table class="tabla-registros tabla-adaptable">
                 <thead>

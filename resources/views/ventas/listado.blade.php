@@ -4,11 +4,12 @@
 @section('contexto_carga', 'listado')
 
 @section('contenido')
-    <section class="bloque-administrativo" aria-labelledby="titulo-ventas">
+    <section class="bloque-administrativo modulo-comercial modulo-comercial--ventas" aria-labelledby="titulo-ventas">
         <div class="encabezado-seccion encabezado-seccion--acciones">
             <div>
+                <p class="ceja-seccion">Operaciones cerradas</p>
                 <h2 id="titulo-ventas">Historial de ventas <span class="contador-titulo">{{ $ventas->total() }}</span></h2>
-                <p>Consulta los datos conservados al momento de registrar cada venta.</p>
+                <p>Localiza comprobantes y consulta la información conservada al cerrar cada operación.</p>
             </div>
         </div>
 

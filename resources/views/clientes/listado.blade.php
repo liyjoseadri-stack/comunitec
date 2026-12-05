@@ -4,11 +4,15 @@
 @section('contexto_carga', 'listado')
 
 @section('contenido')
-    <section class="bloque-administrativo" aria-labelledby="titulo-clientes-registrados">
+    <section class="bloque-administrativo modulo-comercial modulo-comercial--clientes" aria-labelledby="titulo-clientes-registrados">
         <div class="encabezado-seccion encabezado-seccion--acciones">
-            <h2 id="titulo-clientes-registrados">Clientes registrados <span class="contador-titulo">{{ $clientes->total() }}</span></h2>
+            <div>
+                <p class="ceja-seccion">Directorio comercial</p>
+                <h2 id="titulo-clientes-registrados">Clientes registrados <span class="contador-titulo">{{ $clientes->total() }}</span></h2>
+                <p>Consulta la información fiscal y de contacto utilizada en cotizaciones y ventas.</p>
+            </div>
             <div class="grupo-acciones">
-                <x-boton :href="route('clientes.crear')">Registrar cliente</x-boton>
+                <x-boton :href="route('clientes.crear')">Nuevo cliente</x-boton>
             </div>
         </div>
 

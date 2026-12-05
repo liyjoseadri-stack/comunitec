@@ -6,8 +6,14 @@
     'tituloId',
 ])
 
-<section class="bloque-administrativo" aria-labelledby="{{ $tituloId }}">
-    <h2 id="{{ $tituloId }}">Filtros</h2>
+<section class="bloque-administrativo bloque-filtros-reporte" aria-labelledby="{{ $tituloId }}">
+    <div class="encabezado-filtros-reporte">
+        <div>
+            <p class="sobrelinea">Consulta detallada</p>
+            <h2 id="{{ $tituloId }}">Filtrar resultados</h2>
+        </div>
+        <p>Delimita el periodo y los datos que necesitas revisar.</p>
+    </div>
     <form
         class="formulario-filtros"
         method="GET"
@@ -32,23 +38,6 @@
             contenedor="campo-filtro"
             :valor="$filtros['hasta']"
         />
-        <x-campo-formulario id="cliente" nombre="cliente" etiqueta="Cliente" tipo="select" contenedor="campo-filtro">
-            <option value="">Todos</option>
-            @foreach ($clientes as $cliente)
-                <option value="{{ $cliente->id }}" @selected(($filtros['cliente'] ?? null) == $cliente->id)>
-                    {{ $cliente->nombre }}
-                </option>
-            @endforeach
-        </x-campo-formulario>
-        <x-campo-formulario id="responsable" nombre="responsable" etiqueta="Responsable" tipo="select" contenedor="campo-filtro">
-            <option value="">Todos</option>
-            @foreach ($responsables as $responsable)
-                <option value="{{ $responsable->id }}" @selected(($filtros['responsable'] ?? null) == $responsable->id)>
-                    {{ $responsable->nombre }}
-                </option>
-            @endforeach
-        </x-campo-formulario>
-
         {{ $slot }}
 
         <div class="acciones-formulario">

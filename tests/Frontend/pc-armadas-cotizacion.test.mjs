@@ -12,7 +12,10 @@ test('la cotización usa acciones y diálogos en lugar del selector inline de pl
     assert.match(vista, /data-dialogo-pc-armada/);
     assert.match(vista, /data-dialogo-plantillas-pc/);
     assert.match(vista, /data-dialogo-editor-pc/);
-    assert.match(vista, /data-pcs-resumen/);
+    assert.match(vista, /data-agregar-pc-armada/);
+    assert.match(vista, /data-dialogo-opciones-pc hidden/);
+    assert.ok(vista.indexOf('data-abrir-plantillas-pc') > vista.indexOf('data-dialogo-pc-armada'));
+    assert.ok(!vista.includes('data-pcs-resumen'));
 });
 
 test('el creador conecta el modal con la selección de plantillas y la edición de resúmenes', () => {
@@ -20,7 +23,7 @@ test('el creador conecta el modal con la selección de plantillas y la edición 
     assert.match(fuente, /data-abrir-personalizar-pc/);
     assert.match(fuente, /data-dialogo-plantillas-pc/);
     assert.match(fuente, /data-dialogo-editor-pc/);
-    assert.match(fuente, /data-pcs-resumen/);
+    assert.match(fuente, /cuerpo\.append\(estado\.fila\)/);
     assert.match(fuente, /Editar PC/);
 });
 
@@ -39,12 +42,19 @@ test('la cotización inicia sin partidas vacías y ofrece un estado claro para a
     assert.doesNotMatch(fuente, /configurarCliente\(\);\s*crearFila\(\);/);
 });
 
-test('la captura separa productos, PCs armadas y el cierre de la cotización', () => {
+test('la captura unifica los conceptos y conserva un cierre separado', () => {
     assert.match(vista, /Datos de la cotización/);
-    assert.match(vista, /Productos y servicios/);
-    assert.match(vista, /PC armadas/);
+    assert.ok(vista.includes('Conceptos de la cotización'));
+    assert.ok(!vista.includes('data-contador-pcs'));
     assert.match(vista, /Resumen de la cotización/);
     assert.match(estilos, /\.creador-cotizacion__seccion/);
+});
+
+test('la fila de PC permite ver los componentes y cambiar la cantidad sin recrearla', () => {
+    assert.ok(fuente.includes('Ver componentes'));
+    assert.ok(fuente.includes('Cantidad de equipos'));
+    assert.match(fuente, /estado\.cantidad = Number\(controlCantidad\.value\)/);
+    assert.match(fuente, /filas\.length \+ pcs\.length/);
 });
 
 test('los estilos del modal y los resúmenes tienen comportamiento responsive y reducido', () => {

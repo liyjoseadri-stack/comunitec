@@ -8,14 +8,15 @@
     <section class="bloque-administrativo">
         <div class="encabezado-seccion encabezado-seccion--acciones">
             <div>
-                <p class="ceja-seccion">Inventario</p>
+                <p class="ceja-seccion">Configuraciones reutilizables</p>
                 <h2>PC armadas <span class="contador-titulo">{{ $pcArmadas->total() }}</span></h2>
+                <p>Consulta plantillas de componentes listas para agregar a una cotización.</p>
             </div>
             @if ($puedeOperar)
                 <x-boton :href="route('inventario.pc-armadas.crear')">Nueva PC armada</x-boton>
             @endif
         </div>
-        <form class="formulario-filtros" method="GET">
+        <form class="formulario-filtros" method="GET" aria-label="Filtrar PC armadas">
             <x-campo-formulario id="buscar" nombre="buscar" etiqueta="Buscar" :valor="request('buscar')" placeholder="Nombre o descripción" />
             <x-campo-formulario id="estado" nombre="estado" etiqueta="Estado" tipo="select">
                 <option value="">Todos</option>
@@ -41,7 +42,7 @@
                     @forelse ($pcArmadas as $pcArmada)
                         <tr>
                             <th scope="row" data-etiqueta="Nombre"><strong>{{ $pcArmada->nombre }}</strong></th>
-                            <td data-etiqueta="Componentes">{{ $pcArmada->componentes->count() }}</td>
+                            <td data-etiqueta="Componentes"><strong>{{ $pcArmada->componentes->count() }}</strong> componentes</td>
                             <td data-etiqueta="Estado"><x-insignia-estado :estado="$pcArmada->activo ? 'activo' : 'inactivo'" /></td>
                             <td data-etiqueta="Acciones" class="acciones-tabla">
                                 <x-grupo-acciones-fila>

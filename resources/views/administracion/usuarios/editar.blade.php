@@ -7,7 +7,11 @@
 
     <section class="bloque-administrativo" aria-labelledby="titulo-editar-usuario">
         <div class="encabezado-seccion encabezado-seccion--acciones">
-            <h2 id="titulo-editar-usuario">Datos de {{ $usuario->nombre }}</h2>
+            <div>
+                <p class="sobrelinea">Edición de usuario</p>
+                <h2 id="titulo-editar-usuario">Datos de {{ $usuario->nombre }}</h2>
+                <p>Actualiza sus datos de acceso. La contraseña solo cambiará si capturas una nueva.</p>
+            </div>
             <div class="grupo-acciones">
                 <x-boton variante="contorno" :href="route('administracion.usuarios.listado')">Regresar al listado</x-boton>
             </div>

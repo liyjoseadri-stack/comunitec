@@ -8,7 +8,6 @@
     <section class="selector-periodo" aria-label="Indicadores mensuales" aria-labelledby="titulo-periodo">
         <div class="selector-periodo__encabezado">
             <div>
-                <span class="selector-periodo__etiqueta">Periodo consultado</span>
                 <h2 id="titulo-periodo">{{ ucfirst($periodo->etiqueta()) }}</h2>
             </div>
             <nav class="navegacion-periodo" aria-label="Cambiar mes del reporte">
@@ -29,74 +28,51 @@
         </form>
     </section>
 
-    <section
-        class="grupo-indicadores"
-        aria-labelledby="titulo-cotizaciones"
-        aria-describedby="descripcion-cotizaciones"
-    >
+    <section class="grupo-indicadores" aria-labelledby="titulo-indicadores" aria-describedby="descripcion-indicadores">
         <div class="encabezado-seccion encabezado-indicadores">
             <div>
-                <p class="sobrelinea">Seguimiento comercial</p>
-                <h2 id="titulo-cotizaciones">Cotizaciones</h2>
-                <p id="descripcion-cotizaciones" class="texto-solo-lectores">
-                    Desglose por estado de las cotizaciones registradas en el periodo.
+                <h2 id="titulo-indicadores">Resultados comerciales</h2>
+                <p id="descripcion-indicadores" class="texto-solo-lectores">
+                    Seis indicadores de ventas, conversión y cotizaciones que requieren seguimiento.
                 </p>
             </div>
-            <a class="enlace-reporte" href="{{ route('reportes.cotizaciones', ['desde' => $periodo->inicio->format('Y-m-d'), 'hasta' => $periodo->finExclusivo->subDay()->format('Y-m-d')]) }}">
-                Ver reporte completo <span aria-hidden="true">→</span>
-            </a>
-        </div>
-
-        <div class="cuadricula-indicadores cuadricula-indicadores--cotizaciones">
-            <a class="tarjeta-indicador tarjeta-indicador--principal" href="{{ route('reportes.cotizaciones', ['desde' => $periodo->inicio->format('Y-m-d'), 'hasta' => $periodo->finExclusivo->subDay()->format('Y-m-d')]) }}">
-                <span>Total de cotizaciones</span>
-                <strong>{{ $totalCotizaciones }}</strong>
-                <small>Registradas en el periodo</small>
-            </a>
-            @foreach (['borrador' => 'Borradores', 'pendiente' => 'Pendientes', 'aceptada' => 'Aceptadas', 'rechazada' => 'Rechazadas', 'cancelada' => 'Canceladas', 'vencida' => 'Vencidas', 'venta' => 'Convertidas en venta'] as $estado => $etiqueta)
-                <a class="tarjeta-indicador tarjeta-indicador--{{ $estado }}" href="{{ route('reportes.cotizaciones', ['desde' => $periodo->inicio->format('Y-m-d'), 'hasta' => $periodo->finExclusivo->subDay()->format('Y-m-d'), 'estado' => $estado]) }}">
-                    <span>{{ $etiqueta }}</span>
-                    <strong>{{ $resumenCotizaciones[$estado] }}</strong>
-                    <small>Consultar registros</small>
-                </a>
-            @endforeach
-        </div>
-    </section>
-
-    <section
-        class="grupo-indicadores"
-        aria-labelledby="titulo-ventas"
-        aria-describedby="descripcion-ventas"
-    >
-        <div class="encabezado-seccion encabezado-indicadores">
-            <div>
-                <p class="sobrelinea">Resultados del periodo</p>
-                <h2 id="titulo-ventas">Ventas y conversión</h2>
-                <p id="descripcion-ventas" class="texto-solo-lectores">
-                    Aceptación, operaciones cerradas e importe acumulado del periodo.
-                </p>
+            <div class="grupo-acciones">
+                <a class="enlace-reporte" href="{{ route('reportes.cotizaciones', ['desde' => $periodo->inicio->format('Y-m-d'), 'hasta' => $periodo->finExclusivo->subDay()->format('Y-m-d')]) }}">Cotizaciones <span aria-hidden="true">→</span></a>
+                <a class="enlace-reporte" href="{{ route('reportes.ventas', ['desde' => $periodo->inicio->format('Y-m-d'), 'hasta' => $periodo->finExclusivo->subDay()->format('Y-m-d')]) }}">Ventas <span aria-hidden="true">→</span></a>
             </div>
-            <a class="enlace-reporte" href="{{ route('reportes.ventas', ['desde' => $periodo->inicio->format('Y-m-d'), 'hasta' => $periodo->finExclusivo->subDay()->format('Y-m-d')]) }}">
-                Ver reporte de ventas <span aria-hidden="true">→</span>
-            </a>
         </div>
 
-        <div class="cuadricula-indicadores cuadricula-indicadores--ventas">
-            <article class="tarjeta-indicador tarjeta-indicador--conversion">
+        <div class="bento-reportes">
+            <a class="tarjeta-indicador tarjeta-indicador--importe bento-reportes__importe" data-indicador-bento href="{{ route('reportes.ventas', ['desde' => $periodo->inicio->format('Y-m-d'), 'hasta' => $periodo->finExclusivo->subDay()->format('Y-m-d')]) }}">
+                <span>Total vendido</span>
+                <strong class="importe-indicador">${{ number_format($totalVentas, 2) }}</strong>
+                <small>Importe acumulado del periodo</small>
+            </a>
+            <a class="tarjeta-indicador tarjeta-indicador--ventas bento-reportes__ventas" data-indicador-bento href="{{ route('reportes.ventas', ['desde' => $periodo->inicio->format('Y-m-d'), 'hasta' => $periodo->finExclusivo->subDay()->format('Y-m-d')]) }}">
+                <span>Ventas cerradas</span>
+                <strong>{{ $cantidadVentas }}</strong>
+                <small>Operaciones registradas</small>
+            </a>
+            <article class="tarjeta-indicador tarjeta-indicador--conversion bento-reportes__conversion" data-indicador-bento>
                 <span>Porcentaje de aceptación</span>
                 <strong>{{ number_format($porcentajeAceptacion, 1) }}%</strong>
                 <small>Sobre las cotizaciones del mes</small>
             </article>
-            <a class="tarjeta-indicador tarjeta-indicador--ventas" href="{{ route('reportes.ventas', ['desde' => $periodo->inicio->format('Y-m-d'), 'hasta' => $periodo->finExclusivo->subDay()->format('Y-m-d')]) }}">
-                <span>Ventas registradas</span>
-                <strong>{{ $cantidadVentas }}</strong>
-                <small>Operaciones cerradas</small>
+            <a class="tarjeta-indicador bento-reportes__cotizaciones" data-indicador-bento href="{{ route('reportes.cotizaciones', ['desde' => $periodo->inicio->format('Y-m-d'), 'hasta' => $periodo->finExclusivo->subDay()->format('Y-m-d')]) }}">
+                <span>Cotizaciones generadas</span>
+                <strong>{{ $totalCotizaciones }}</strong>
+                <small>Registradas en el periodo</small>
             </a>
-            <article class="tarjeta-indicador tarjeta-indicador--importe">
-                <span>Total vendido</span>
-                <strong class="importe-indicador">${{ number_format($totalVentas, 2) }}</strong>
-                <small>Importe acumulado del periodo</small>
-            </article>
+            <a class="tarjeta-indicador tarjeta-indicador--pendiente bento-reportes__pendientes" data-indicador-bento href="{{ route('reportes.cotizaciones', ['desde' => $periodo->inicio->format('Y-m-d'), 'hasta' => $periodo->finExclusivo->subDay()->format('Y-m-d'), 'estado' => 'pendiente']) }}">
+                <span>Cotizaciones pendientes</span>
+                <strong>{{ $resumenCotizaciones['pendiente'] }}</strong>
+                <small>Requieren seguimiento</small>
+            </a>
+            <a class="tarjeta-indicador tarjeta-indicador--vencida bento-reportes__vencidas" data-indicador-bento href="{{ route('reportes.cotizaciones', ['desde' => $periodo->inicio->format('Y-m-d'), 'hasta' => $periodo->finExclusivo->subDay()->format('Y-m-d'), 'estado' => 'vencida']) }}">
+                <span>Cotizaciones vencidas</span>
+                <strong>{{ $resumenCotizaciones['vencida'] }}</strong>
+                <small>Sin cierre en vigencia</small>
+            </a>
         </div>
     </section>
 
@@ -107,7 +83,6 @@
     >
         <div class="encabezado-seccion encabezado-indicadores">
             <div>
-                <p class="sobrelinea">Últimos movimientos</p>
                 <h2 id="titulo-actividad">Actividad reciente</h2>
                 <p id="descripcion-actividad" class="texto-solo-lectores">
                     Los movimientos más recientes del mes seleccionado.

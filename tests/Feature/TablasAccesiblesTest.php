@@ -86,7 +86,8 @@ class TablasAccesiblesTest extends TestCase
             'total' => 0,
         ]);
         $dom = $this->dom($this->get('/cotizaciones/'.$vacia->id)->assertOk()->getContent());
-        $this->assertSame(1, $dom->query('//td[@colspan="8"]//*[contains(@class, "estado-vacio")]//a[@href="#tipo-partida"]')->length);
+        $this->assertSame(1, $dom->query('//button[@aria-controls="captura-concepto-cotizacion" and @aria-expanded="false"]')->length);
+        $this->assertSame(1, $dom->query('//td[@colspan="7"]//p[contains(@class, "estado-vacio__mensaje")]')->length);
         $this->assertSame(0, $dom->query('//p[contains(@class, "tabla-responsive__instruccion")]')->length);
         $categoriaVacia = Categoria::create(['nombre' => 'Sin artículos']);
         $dom = $this->dom($this->get('/inventario/categorias/'.$categoriaVacia->id)->assertOk()->getContent());
@@ -99,8 +100,9 @@ class TablasAccesiblesTest extends TestCase
         }
         $this->actingAs(Usuario::factory()->create(['rol' => 'consulta']));
         $dom = $this->dom($this->get('/cotizaciones/'.$vacia->id)->assertOk()->getContent());
-        $this->assertSame(0, $dom->query('//td[@colspan="8"]//a')->length);
-        $this->assertSame(1, $dom->query('//td[@colspan="8"]//p[contains(@class, "estado-vacio__mensaje")]')->length);
+        $this->assertSame(0, $dom->query('//button[@aria-controls="captura-concepto-cotizacion" or @aria-controls="edicion-datos-cotizacion"]')->length);
+        $this->assertSame(0, $dom->query('//td[@colspan="7"]//a')->length);
+        $this->assertSame(1, $dom->query('//td[@colspan="7"]//p[contains(@class, "estado-vacio__mensaje")]')->length);
     }
 
     public function test_los_listados_adaptables_conservan_cada_columna_y_su_etiqueta_movil(): void

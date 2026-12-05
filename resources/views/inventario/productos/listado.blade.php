@@ -5,12 +5,16 @@
 @section('contenido')
     <section class="bloque-administrativo">
         <div class="encabezado-seccion encabezado-seccion--acciones">
-            <h2>Productos registrados <span class="contador-titulo">{{ $productos->total() }}</span></h2>
+            <div>
+                <p class="ceja-seccion">Catálogo de inventario</p>
+                <h2>Productos <span class="contador-titulo">{{ $productos->total() }}</span></h2>
+                <p>Consulta existencias, precios y disponibilidad desde un solo lugar.</p>
+            </div>
             <div class="grupo-acciones">
                 <x-boton :href="route('inventario.productos.crear')">Registrar producto</x-boton>
             </div>
         </div>
-        <form class="formulario-filtros" method="GET">
+        <form class="formulario-filtros" method="GET" aria-label="Filtrar productos">
             <x-campo-formulario id="buscar" nombre="buscar" etiqueta="Buscar" :valor="request('buscar')" placeholder="Nombre, SKU, marca o modelo" />
             <x-campo-formulario id="categoria" nombre="categoria" etiqueta="Categoría" tipo="select">
                 <option value="">Todas</option>
@@ -38,13 +42,11 @@
             <table class="tabla-registros tabla-adaptable">
                 <thead>
                     <tr>
-                        <th scope="col">SKU</th>
                         <th scope="col">Producto</th>
-                        <th scope="col">Series</th>
                         <th scope="col">Categoría</th>
-                        <th scope="col">Componente PC</th>
                         <th scope="col">Stock</th>
                         <th scope="col">Precio</th>
+                        <th scope="col">Control</th>
                         <th scope="col">Estado</th>
                         <th scope="col">Acciones</th>
                     </tr>
@@ -52,13 +54,19 @@
                 <tbody>
                     @forelse ($productos as $producto)
                         <tr>
-                            <td data-etiqueta="SKU">{{ $producto->codigo }}</td>
-                            <th scope="row" data-etiqueta="Producto"><strong>{{ $producto->nombre }}</strong></th>
-                            <td data-etiqueta="Series">{{ $producto->requiere_numero_serie ? 'Requiere series' : 'No requiere series' }}</td>
-                            <td data-etiqueta="Categoría">{{ $producto->categoria?->nombre }}</td>
-                            <td data-etiqueta="Componente PC">{{ \App\Models\Producto::etiquetaTipoComponentePc($producto->tipo_componente_pc) }}</td>
-                            <td data-etiqueta="Stock">{{ $producto->existencias }}</td>
-                            <td data-etiqueta="Precio">${{ number_format((float) $producto->precio, 2) }}</td>
+                            <th scope="row" data-etiqueta="Producto">
+                                <strong>{{ $producto->nombre }}</strong>
+                                <span class="detalle-tabla">{{ $producto->codigo }}</span>
+                            </th>
+                            <td data-etiqueta="Categoría">
+                                {{ $producto->categoria?->nombre ?? 'Sin categoría' }}
+                                @if ($producto->tipo_componente_pc)
+                                    <span class="detalle-tabla">{{ \App\Models\Producto::etiquetaTipoComponentePc($producto->tipo_componente_pc) }}</span>
+                                @endif
+                            </td>
+                            <td data-etiqueta="Stock"><strong>{{ number_format((int) $producto->existencias) }}</strong> {{ $producto->unidad }}</td>
+                            <td data-etiqueta="Precio"><strong>${{ number_format((float) $producto->precio, 2) }}</strong></td>
+                            <td data-etiqueta="Control">{{ $producto->requiere_numero_serie ? 'Con número de serie' : 'Sin número de serie' }}</td>
                             <td data-etiqueta="Estado"><x-insignia-estado :estado="$producto->activo ? 'activo' : 'inactivo'" /></td>
                             <td data-etiqueta="Acciones" class="acciones-tabla">
                                 <x-grupo-acciones-fila>
@@ -80,7 +88,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="tabla-estado-vacio">
+                            <td colspan="7" class="tabla-estado-vacio">
                                 <x-estado-vacio mensaje="No hay productos con estos filtros.">
                                     <x-slot:acciones>
                                         <x-boton variante="contorno" :href="route('inventario.productos.crear')">Registrar producto</x-boton>

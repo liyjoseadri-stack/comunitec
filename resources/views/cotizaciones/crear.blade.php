@@ -7,7 +7,7 @@
     @if ($puedeEditar)
         <section
             id="nueva-cotizacion"
-            class="bloque-administrativo creador-cotizacion"
+            class="bloque-administrativo creador-cotizacion modulo-comercial modulo-comercial--cotizaciones"
             aria-labelledby="titulo-borrador"
             data-creador-cotizacion
             data-url="{{ route('api.cotizaciones.guardar') }}"
@@ -15,7 +15,7 @@
             <div class="encabezado-seccion">
                 <div>
                     <h2 id="titulo-borrador">Borrador de cotización</h2>
-                    <p>Captura los datos generales y todos los productos o servicios antes de guardar.</p>
+                    <p>Selecciona un cliente y agrega los conceptos que vas a cotizar.</p>
                 </div>
             </div>
             @if ($clientes->isEmpty())
@@ -57,70 +57,44 @@
                             <p id="busqueda-cliente-error" class="error-campo">{{ $message }}</p>
                         @enderror
                     </div>
-                    <x-campo-formulario id="fecha-emision" etiqueta="Fecha de emisión" tipo="date" :valor="now()->toDateString()" readonly />
-                    <x-campo-formulario id="fecha-vigencia" etiqueta="Vigencia estimada" tipo="date" :valor="$vigenciaEstimada->toDateString()" ayuda="Se confirma al enviar: 15 días hábiles." readonly />
-                    <x-campo-formulario id="folio-informativo" etiqueta="Folio" :valor="$folioInformativo" ayuda="El folio definitivo se asigna al guardar." readonly />
+                    <dl class="cotizacion-metadatos">
+                        <div><dt>Fecha de emisión</dt><dd><time datetime="{{ now()->toDateString() }}">{{ now()->format('d/m/Y') }}</time></dd></div>
+                        <div><dt>Vigencia estimada</dt><dd><time datetime="{{ $vigenciaEstimada->toDateString() }}">{{ $vigenciaEstimada->format('d/m/Y') }}</time></dd></div>
+                        <div><dt>Folio</dt><dd>Se asigna al guardar</dd></div>
+                    </dl>
                     <x-campo-formulario id="area" nombre="area_solicitante" etiqueta="Área solicitante (opcional)" :valor="old('area_solicitante')" maxlength="255" />
-                    <x-campo-formulario id="descuento-general" nombre="porcentaje_descuento" etiqueta="Descuento general (%)" tipo="number" :valor="old('porcentaje_descuento', 0)" ayuda="Usa 0 o un número entero entre 5 y 10. Se aplica después de los descuentos por concepto." min="0" max="10" step="1" inputmode="numeric" data-entero />
+                    <input type="hidden" name="porcentaje_descuento" value="0">
                     <x-campo-formulario id="notas-cotizacion" nombre="notas" etiqueta="Notas generales o términos comerciales (opcional)" tipo="textarea" contenedor="campo-formulario creador-cotizacion__notas" :valor="old('notas')" maxlength="3000" rows="3" />
                 </fieldset>
 
                 <section class="creador-cotizacion__seccion creador-cotizacion__seccion--conceptos" aria-labelledby="titulo-conceptos-nuevos">
                     <div class="encabezado-seccion">
                         <div>
-                            <h3 id="titulo-conceptos-nuevos">Productos y servicios <span class="contador-titulo" data-contador-conceptos>0</span></h3>
-                            <p>Agrega los productos o servicios que formarán parte de esta cotización.</p>
+                            <h3 id="titulo-conceptos-nuevos">Conceptos de la cotización <span class="contador-titulo" data-contador-conceptos>0</span></h3>
                         </div>
                     </div>
 
                     <div class="estado-vacio creador-cotizacion__vacio" data-conceptos-vacio>
-                        <strong>Aún no agregas productos o servicios</strong>
-                        <p>Cuando necesites incluir algo del inventario, agrégalo aquí para capturar cantidad, descuento y precio.</p>
-                        <button class="boton boton--contorno" type="button" data-agregar-concepto>
-                            + Agregar producto o servicio
-                        </button>
+                        <p>Todavía no hay conceptos en esta cotización.</p>
                     </div>
 
                     <div data-tabla-conceptos hidden>
-                        <x-tabla-responsive etiqueta="Productos y servicios de la nueva cotización" adaptable class="creador-cotizacion__tabla">
-                            <table class="tabla-registros tabla-captura-cotizacion">
-                                <thead>
-                                    <tr>
-                                        <th scope="col">Tipo</th>
-                                        <th scope="col">Concepto / búsqueda</th>
-                                        <th scope="col">Descripción del catálogo</th>
-                                        <th scope="col">Cantidad</th>
-                                        <th scope="col">Precio unitario</th>
-                                        <th scope="col">Descuento</th>
-                                        <th scope="col">Subtotal</th>
-                                        <th scope="col">Acciones</th>
-                                    </tr>
-                                </thead>
-                                <tbody data-filas-cotizacion></tbody>
-                            </table>
-                        </x-tabla-responsive>
-
-                        <div class="creador-cotizacion__acciones-conceptos">
-                            <button class="boton boton--contorno" type="button" data-agregar-concepto-otro>
-                                + Agregar otro producto o servicio
-                            </button>
-                        </div>
+                        <table class="tabla-registros tabla-captura-cotizacion" aria-labelledby="titulo-conceptos-nuevos">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Concepto</th>
+                                    <th class="captura-col-cantidad" scope="col">Cantidad</th>
+                                    <th class="captura-col-importe" scope="col">Precio unitario</th>
+                                    <th class="captura-col-importe" scope="col">Importe</th>
+                                    <th class="captura-col-accion" scope="col"><span class="texto-solo-lectores">Acciones</span></th>
+                                </tr>
+                            </thead>
+                            <tbody data-filas-cotizacion></tbody>
+                        </table>
                     </div>
-                </section>
-
-                <section class="creador-cotizacion__seccion creador-cotizacion__seccion--pcs creador-cotizacion__pcs" aria-labelledby="titulo-pcs">
-                    <div class="encabezado-seccion encabezado-seccion--acciones">
-                        <div>
-                            <h3 id="titulo-pcs">PC armadas <span class="contador-titulo" data-contador-pcs>0</span></h3>
-                            <p>Agrega una plantilla o personaliza una PC. Al aceptar la cotización se descontarán las existencias de sus componentes.</p>
-                        </div>
-                        <div class="grupo-acciones">
-                            <button class="boton boton--secundario" type="button" data-abrir-plantillas-pc>Agregar PC de plantilla</button>
-                            <button class="boton boton--contorno" type="button" data-abrir-personalizar-pc>Personalizar PC</button>
-                        </div>
-                    </div>
-                    <div class="creador-cotizacion__pcs-lista" data-pcs-resumen aria-live="polite">
-                        <p class="estado-vacio estado-vacio--compacto" data-pcs-vacio>Aún no agregas una PC armada.</p>
+                    <div class="grupo-acciones creador-cotizacion__acciones-conceptos">
+                        <button class="boton" type="button" data-agregar-concepto>Agregar producto o servicio</button>
+                        <button class="boton boton--contorno" type="button" data-agregar-pc-armada aria-haspopup="dialog">Agregar PC armada</button>
                     </div>
                 </section>
 
@@ -132,7 +106,6 @@
                     <div class="dialogo-pc-armada__superficie">
                         <div class="dialogo-pc-armada__encabezado">
                             <div>
-                                <p class="ceja-seccion">Cotización</p>
                                 <h2 id="titulo-dialogo-pc-armada" data-dialogo-titulo>Agregar PC armada</h2>
                                 <p class="texto-ayuda" data-dialogo-instruccion>Selecciona una opción para continuar.</p>
                             </div>
@@ -140,6 +113,12 @@
                                 Cerrar
                             </button>
                         </div>
+
+                        <div class="grupo-acciones" data-dialogo-opciones-pc hidden>
+                            <button class="boton boton--secundario" type="button" data-abrir-plantillas-pc>Usar plantilla</button>
+                            <button class="boton boton--contorno" type="button" data-abrir-personalizar-pc>Personalizar PC</button>
+                        </div>
+                        <button class="boton boton--contorno boton--compacto" type="button" data-volver-opciones-pc hidden>Volver a opciones</button>
 
                         <div data-dialogo-plantillas-pc hidden>
                             <div class="pc-plantillas-opciones" data-plantillas-pc-opciones></div>
@@ -167,8 +146,6 @@
                     </div>
                     <div class="creador-cotizacion__cierre">
                         <dl class="totales-cotizacion" aria-live="polite">
-                            <div><dt>Subtotal antes de descuentos</dt><dd data-total-bruto>$0.00</dd></div>
-                            <div><dt>Descuento acumulado</dt><dd data-total-descuento>−$0.00</dd></div>
                             <div><dt>Subtotal sin IVA</dt><dd data-total-subtotal>$0.00</dd></div>
                             <div><dt>IVA incluido (16%)</dt><dd data-total-iva>$0.00</dd></div>
                             <div class="totales-cotizacion__final"><dt>Total</dt><dd data-total-final>$0.00</dd></div>

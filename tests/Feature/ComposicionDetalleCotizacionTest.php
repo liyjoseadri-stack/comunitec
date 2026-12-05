@@ -15,7 +15,6 @@ class ComposicionDetalleCotizacionTest extends TestCase
             'cotizaciones.parciales.detalle.notas',
             'cotizaciones.parciales.detalle.historial-correo',
             'cotizaciones.parciales.detalle.seguimiento-acciones',
-            'cotizaciones.parciales.detalle.formulario-concepto',
             'cotizaciones.parciales.detalle.conceptos',
         ];
 
@@ -24,6 +23,9 @@ class ComposicionDetalleCotizacionTest extends TestCase
             $this->assertFileExists(resource_path('views/'.str_replace('.', '/', $parcial).'.blade.php'));
         }
 
+        $conceptos = file_get_contents(resource_path('views/cotizaciones/parciales/detalle/conceptos.blade.php'));
+        $this->assertStringContainsString("@include('cotizaciones.parciales.detalle.formulario-concepto')", $conceptos);
+        $this->assertFileExists(resource_path('views/cotizaciones/parciales/detalle/formulario-concepto.blade.php'));
         $this->assertLessThanOrEqual(80, count(file(resource_path('views/cotizaciones/detalle.blade.php'))));
     }
 }

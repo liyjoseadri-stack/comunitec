@@ -4,11 +4,21 @@
 
 @section('contexto_carga', 'formulario')
 @section('contenido')
+    <header class="encabezado-seccion encabezado-seccion--acciones" aria-labelledby="titulo-mi-perfil">
+        <div>
+            <p class="sobrelinea">Cuenta personal</p>
+            <h2 id="titulo-mi-perfil">Mi perfil</h2>
+            <p>Actualiza tus datos de contacto o renueva la contraseña de acceso.</p>
+        </div>
+        <x-insignia-estado :estado="$usuario->activo ? 'activo' : 'inactivo'" />
+    </header>
     <div class="cuadricula-perfil">
         <section class="bloque-administrativo" aria-labelledby="titulo-datos-perfil">
             <div class="encabezado-seccion encabezado-seccion--acciones">
-                <h2 id="titulo-datos-perfil">Datos personales</h2>
-                <x-insignia-estado :estado="$usuario->activo ? 'activo' : 'inactivo'" />
+                <div>
+                    <p class="sobrelinea">Identidad</p>
+                    <h2 id="titulo-datos-perfil">Datos personales</h2>
+                </div>
             </div>
             <p class="ayuda-campo">
                 Tu rol es {{ ucfirst($usuario->rol) }} y solo un administrador puede cambiarlo.
@@ -20,7 +30,7 @@
             >
                 @csrf
                 @method('PUT')
-                <x-campo-formulario id="nombre-perfil" nombre="nombre" etiqueta="Nombre" :valor="old('nombre', $usuario->nombre)" required
+                <x-campo-formulario id="nombre-perfil" nombre="nombre" etiqueta="Nombre completo" :valor="old('nombre', $usuario->nombre)" required
                         maxlength="255"
                         autocomplete="name" />
                 <x-campo-formulario id="correo-perfil" nombre="correo" etiqueta="Correo electrónico" tipo="email" :valor="old('correo', $usuario->correo)" required
@@ -33,7 +43,13 @@
         </section>
 
         <section class="bloque-administrativo" aria-labelledby="titulo-contrasena-perfil">
-            <h2 id="titulo-contrasena-perfil">Cambiar contraseña</h2>
+            <div class="encabezado-seccion">
+                <div>
+                    <p class="sobrelinea">Seguridad</p>
+                    <h2 id="titulo-contrasena-perfil">Cambiar contraseña</h2>
+                    <p>Usa una contraseña nueva de al menos ocho caracteres.</p>
+                </div>
+            </div>
             <form
                 class="formulario-administrativo formulario-enfocado"
                 method="POST"

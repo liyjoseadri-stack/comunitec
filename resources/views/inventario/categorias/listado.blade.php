@@ -5,12 +5,16 @@
 @section('contenido')
     <section class="bloque-administrativo" aria-labelledby="titulo-listado-categorias">
         <div class="encabezado-seccion encabezado-seccion--acciones">
-            <h2 id="titulo-listado-categorias">Categorías registradas <span class="contador-titulo">{{ $categorias->total() }}</span></h2>
+            <div>
+                <p class="ceja-seccion">Organización del catálogo</p>
+                <h2 id="titulo-listado-categorias">Categorías <span class="contador-titulo">{{ $categorias->total() }}</span></h2>
+                <p>Agrupa productos y servicios para encontrarlos con mayor rapidez.</p>
+            </div>
             <div class="grupo-acciones">
                 <x-boton :href="route('inventario.categorias.crear')">Registrar categoría</x-boton>
             </div>
         </div>
-        <form class="formulario-filtros" method="GET">
+        <form class="formulario-filtros" method="GET" aria-label="Filtrar categorías">
             <x-campo-formulario id="buscar" nombre="buscar" etiqueta="Buscar" :valor="request('buscar')" placeholder="Nombre de categoría" />
             <x-campo-formulario id="estado" nombre="estado" etiqueta="Estado" tipo="select">
                     <option value="">Todos</option>
@@ -37,7 +41,7 @@
                     @forelse ($categorias as $categoria)
                         <tr>
                             <th scope="row" data-etiqueta="Nombre"><strong>{{ $categoria->nombre }}</strong></th>
-                            <td data-etiqueta="Artículos">{{ $categoria->productos_count + $categoria->servicios_count }}</td>
+                            <td data-etiqueta="Artículos"><strong>{{ number_format($categoria->productos_count + $categoria->servicios_count) }}</strong></td>
                             <td data-etiqueta="Estado"><x-insignia-estado :estado="$categoria->activo ? 'activa' : 'inactiva'" /></td>
                             <td data-etiqueta="Acciones" class="acciones-tabla">
                                 <x-grupo-acciones-fila>

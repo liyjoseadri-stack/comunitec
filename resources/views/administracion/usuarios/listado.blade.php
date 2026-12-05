@@ -5,7 +5,11 @@
 @section('contenido')
     <section class="bloque-administrativo" aria-labelledby="titulo-usuarios-registrados">
         <div class="encabezado-seccion encabezado-seccion--acciones">
-            <h2 id="titulo-usuarios-registrados">Usuarios registrados <span class="contador-titulo">{{ $usuarios->total() }}</span></h2>
+            <div>
+                <p class="sobrelinea">Administración de accesos</p>
+                <h2 id="titulo-usuarios-registrados">Usuarios registrados <span class="contador-titulo">{{ $usuarios->total() }}</span></h2>
+                <p>Controla quién puede ingresar y qué nivel de acceso tiene dentro del sistema.</p>
+            </div>
             <div class="grupo-acciones">
                 <x-boton :href="route('administracion.usuarios.crear')">Crear usuario</x-boton>
             </div>
@@ -40,17 +44,17 @@
                         <th scope="col">Correo</th>
                         <th scope="col">Rol</th>
                         <th scope="col">Estado</th>
-                        <th scope="col">Acciones</th>
+                            <th scope="col" class="acciones-tabla">Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($usuarios as $usuario)
                         <tr>
                             <th scope="row" data-etiqueta="Nombre"><strong>{{ $usuario->nombre }}</strong></th>
-                            <td data-etiqueta="Correo">{{ $usuario->correo }}</td>
+                            <td data-etiqueta="Correo"><a href="mailto:{{ $usuario->correo }}">{{ $usuario->correo }}</a></td>
                             <td data-etiqueta="Rol">{{ ucfirst($usuario->rol) }}</td>
                             <td data-etiqueta="Estado"><x-insignia-estado :estado="$usuario->activo ? 'activo' : 'inactivo'" /></td>
-                            <td data-etiqueta="Acciones">
+                            <td data-etiqueta="Acciones" class="acciones-tabla">
                                 <x-grupo-acciones-fila>
                                     @if ($usuario->is(auth()->user()))
                                         <x-boton compacto variante="contorno" :href="route('perfil.mostrar')">Mi perfil</x-boton>

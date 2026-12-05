@@ -7,8 +7,9 @@
     <section class="bloque-administrativo">
         <div class="encabezado-seccion">
             <div>
-                <p class="ceja-seccion">Inventario</p>
+                <p class="ceja-seccion">Nueva configuración</p>
                 <h2>Registrar PC armada</h2>
+                <p>Selecciona una opción por apartado para crear una plantilla reutilizable.</p>
             </div>
         </div>
         <form method="POST" action="{{ route('inventario.pc-armadas.guardar') }}" class="formulario-administrativo">

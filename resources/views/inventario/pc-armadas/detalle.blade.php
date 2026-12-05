@@ -8,8 +8,11 @@
     <section class="bloque-administrativo">
         <div class="encabezado-seccion encabezado-seccion--acciones">
             <div>
-                <p class="ceja-seccion">PC armada</p>
-                <h2>{{ $pcArmada->nombre }}</h2>
+                <p class="ceja-seccion">Configuración reutilizable</p>
+                <div class="grupo-acciones">
+                    <h2>{{ $pcArmada->nombre }}</h2>
+                    <x-insignia-estado :estado="$pcArmada->activo ? 'activo' : 'inactivo'" />
+                </div>
                 @if ($pcArmada->descripcion)
                     <p>{{ $pcArmada->descripcion }}</p>
                 @endif
@@ -32,7 +35,6 @@
                     <tr>
                         <th scope="col">Apartado</th>
                         <th scope="col">Producto</th>
-                        <th scope="col">Código</th>
                         <th scope="col">Cantidad</th>
                         <th scope="col">Precio actual</th>
                     </tr>
@@ -41,10 +43,9 @@
                     @foreach ($pcArmada->componentes as $componente)
                         <tr>
                             <td data-etiqueta="Apartado">{{ \App\Models\Producto::etiquetaTipoComponentePc($componente->tipo_componente_pc) }}</td>
-                            <th scope="row" data-etiqueta="Producto">{{ $componente->producto->nombre }}</th>
-                            <td data-etiqueta="Código">{{ $componente->producto->codigo }}</td>
-                            <td data-etiqueta="Cantidad">{{ $componente->cantidad }}</td>
-                            <td data-etiqueta="Precio actual">${{ number_format((float) $componente->producto->precio, 2) }}</td>
+                            <th scope="row" data-etiqueta="Producto"><strong>{{ $componente->producto->nombre }}</strong><span class="detalle-tabla">{{ $componente->producto->codigo }}</span></th>
+                            <td data-etiqueta="Cantidad"><strong>{{ $componente->cantidad }}</strong></td>
+                            <td data-etiqueta="Precio actual"><strong>${{ number_format((float) $componente->producto->precio, 2) }}</strong></td>
                         </tr>
                     @endforeach
                 </tbody>

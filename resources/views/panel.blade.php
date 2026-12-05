@@ -8,7 +8,6 @@
     <section class="bienvenida-panel" aria-labelledby="saludo-panel">
         <div>
             <h2 id="saludo-panel">¡Hola, {{ strtok(auth()->user()->nombre, ' ') }}!</h2>
-            <p>Resumen rápido de la información más importante.</p>
         </div>
         <div class="bienvenida-panel__fecha">
             <x-icono nombre="calendario" />
@@ -23,7 +22,6 @@
                     <div class="tarjeta-alerta-operativa__titulo">
                         <span class="tarjeta-alerta-operativa__icono"><x-icono nombre="camion" /></span>
                         <div>
-                            <span class="tarjeta-alerta-operativa__categoria">Entregas</span>
                             <h2 id="titulo-entregas-proximas">Entregas del siguiente día hábil</h2>
                         </div>
                     </div>
@@ -68,7 +66,6 @@
                     <div class="tarjeta-alerta-operativa__titulo">
                         <span class="tarjeta-alerta-operativa__icono"><x-icono nombre="inventario" /></span>
                         <div>
-                            <span class="tarjeta-alerta-operativa__categoria">Inventario</span>
                             <h2 id="titulo-alertas-inventario">Productos con stock bajo</h2>
                         </div>
                     </div>

@@ -3,9 +3,10 @@
 @section('titulo', 'Venta '.$venta->folio)
 
 @section('contenido')
-            <section class="bloque-administrativo" aria-labelledby="titulo-datos-venta">
+            <section class="bloque-administrativo modulo-comercial modulo-comercial--ventas" aria-labelledby="titulo-datos-venta">
                 <div class="encabezado-seccion encabezado-seccion--acciones">
                     <div>
+                        <p class="ceja-seccion">Comprobante {{ $venta->folio }}</p>
                         <h2 id="titulo-datos-venta">Información histórica de la venta</h2>
                         <p>Estos datos corresponden al momento en que se registró la operación. El comprobante puede enviarse nuevamente cuando sea necesario.</p>
                     </div>
@@ -72,7 +73,7 @@
                 </dl>
             </section>
 
-            <section class="bloque-administrativo" aria-labelledby="titulo-partidas-venta">
+            <section class="bloque-administrativo modulo-comercial modulo-comercial--ventas" aria-labelledby="titulo-partidas-venta">
                 <div class="encabezado-seccion">
                     <div>
                         <h2 id="titulo-partidas-venta">Productos y servicios vendidos</h2>

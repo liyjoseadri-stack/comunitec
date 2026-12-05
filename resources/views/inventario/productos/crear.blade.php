@@ -7,7 +7,11 @@
 
     <section class="bloque-administrativo" aria-labelledby="titulo-registrar-producto">
         <div class="encabezado-seccion encabezado-seccion--acciones">
-            <h2 id="titulo-registrar-producto">Registrar producto</h2>
+            <div>
+                <p class="ceja-seccion">Nuevo registro</p>
+                <h2 id="titulo-registrar-producto">Registrar producto</h2>
+                <p>Define su identificación, clasificación, precio y control de existencias.</p>
+            </div>
             <div class="grupo-acciones">
                 <x-boton variante="contorno" :href="route('inventario.productos.listado')">Regresar al listado</x-boton>
             </div>

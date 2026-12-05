@@ -1,5 +1,5 @@
             @if ($cotizacion->enviosCorreo->isNotEmpty())
-                <section class="bloque-administrativo" aria-labelledby="titulo-historial-correo">
+                <section class="bloque-administrativo modulo-comercial modulo-comercial--cotizaciones" aria-labelledby="titulo-historial-correo">
                     <h2 id="titulo-historial-correo">
                         Historial de correo
                     </h2>
