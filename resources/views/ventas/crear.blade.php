@@ -40,7 +40,9 @@
                         @foreach ($cotizacion->partidas as $partida)
                             <tr>
                                 <td data-etiqueta="Tipo"><span class="texto-tipo-concepto">{{ ucfirst($partida->tipo) }}</span></td>
-                                <th scope="row" data-etiqueta="Concepto">{{ $partida->nombreHistorico() }}</th>
+                                <th scope="row" data-etiqueta="Concepto">
+                                    <x-nombre-con-codigo :nombre="$partida->nombreHistorico()" :codigo="$partida->codigoHistorico()" />
+                                </th>
                                 <td data-etiqueta="Descripción">{{ $partida->descripcion }}</td>
                                 <td data-etiqueta="Cantidad">{{ number_format((float) $partida->cantidad, 2) }}</td>
                                 <td data-etiqueta="Precio unitario">${{ number_format((float) $partida->precio_unitario, 2) }}</td>

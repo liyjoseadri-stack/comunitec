@@ -99,7 +99,7 @@
                                 <tr>
                                     <td data-etiqueta="Tipo"><span class="texto-tipo-concepto">{{ ucfirst($partida->tipo) }}</span></td>
                                     <th scope="row" data-etiqueta="Concepto">
-                                        {{ $partida->nombreHistorico() }}
+                                        <x-nombre-con-codigo :nombre="$partida->nombreHistorico()" :codigo="$partida->codigoHistorico()" />
                                         @if ($partida->partidaCotizacion?->configuracionPc)
                                             <small class="detalle-tabla">PC: {{ $partida->partidaCotizacion->configuracionPc->nombre }} · {{ \App\Models\Producto::etiquetaTipoComponentePc($partida->tipo_componente_pc) }}</small>
                                         @endif

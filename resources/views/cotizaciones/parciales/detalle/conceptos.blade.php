@@ -110,10 +110,7 @@
                                     <tr>
                                         <td data-etiqueta="Tipo"><span class="texto-tipo-concepto">{{ ucfirst($partida->tipo) }}</span></td>
                                         <th scope="row" data-etiqueta="Concepto">
-                                            {{ $partida->nombreHistorico() }}
-                                            @if ($partida->codigoHistorico())
-                                                <small class="detalle-tabla">{{ $partida->codigoHistorico() }}</small>
-                                            @endif
+                                            <x-nombre-con-codigo :nombre="$partida->nombreHistorico()" :codigo="$partida->codigoHistorico()" />
                                         </th>
                                         <td data-etiqueta="Descripción">
                                             {{ $partida->descripcion }}

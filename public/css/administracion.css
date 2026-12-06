@@ -442,6 +442,13 @@ input:not([type="checkbox"]):not([type="radio"]):focus, select:focus, textarea:f
     font-size: 0.84rem;
     font-weight: 400;
 }
+.codigo-concepto {
+    display: block;
+    margin-top: var(--espacio-1);
+    line-height: 1.35;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
 .entrada-con-prefijo {
     display: flex;
     align-items: center;

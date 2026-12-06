@@ -43,7 +43,9 @@
                     @foreach ($pcArmada->componentes as $componente)
                         <tr>
                             <td data-etiqueta="Apartado">{{ \App\Models\Producto::etiquetaTipoComponentePc($componente->tipo_componente_pc) }}</td>
-                            <th scope="row" data-etiqueta="Producto"><strong>{{ $componente->producto->nombre }}</strong><span class="detalle-tabla">{{ $componente->producto->codigo }}</span></th>
+                            <th scope="row" data-etiqueta="Producto">
+                                <x-nombre-con-codigo :nombre="$componente->producto->nombre" :codigo="$componente->producto->codigo" />
+                            </th>
                             <td data-etiqueta="Cantidad"><strong>{{ $componente->cantidad }}</strong></td>
                             <td data-etiqueta="Precio actual"><strong>${{ number_format((float) $componente->producto->precio, 2) }}</strong></td>
                         </tr>

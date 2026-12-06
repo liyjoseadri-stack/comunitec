@@ -13,6 +13,8 @@ use App\Models\Usuario;
 use App\Models\Venta;
 use App\Services\ServicioConversionVenta;
 use App\Services\ServicioCreacionCotizacion;
+use DOMDocument;
+use DOMXPath;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
@@ -175,6 +177,29 @@ class SnapshotsHistoricosTest extends TestCase
             $this->assertNull($partida->producto_id);
             $this->assertSame('Nombre histórico', $partida->nombreHistorico());
             $this->assertSame('HIST-001', $partida->codigoHistorico());
+        }
+    }
+
+    public function test_las_tablas_muestran_el_nombre_y_el_codigo_historico_en_elementos_separados(): void
+    {
+        [$cotizacion, $venta, $producto] = $this->prepararDocumentos();
+        $this->crearPartidas($cotizacion, $venta, $producto, [
+            'nombre_concepto' => 'Computadora HP Pro SFF 400 G9',
+            'codigo_concepto' => 'COM-PC-HP400G9',
+        ]);
+        $producto->update(['nombre' => 'Nombre de catálogo actualizado', 'codigo' => 'SKU-NUEVO']);
+        $this->actingAs($cotizacion->responsable);
+
+        foreach ([route('cotizaciones.detalle', $cotizacion), route('ventas.detalle', $venta)] as $url) {
+            $html = $this->get($url)->assertOk()->getContent();
+            $documento = new DOMDocument;
+            $documento->loadHTML('<?xml encoding="UTF-8">'.$html, LIBXML_NOERROR | LIBXML_NOWARNING);
+            $dom = new DOMXPath($documento);
+            $celda = $dom->query('//th[@scope="row" and @data-etiqueta="Concepto"]')->item(0);
+
+            $this->assertNotNull($celda);
+            $this->assertSame('Computadora HP Pro SFF 400 G9', trim($dom->query('./strong', $celda)->item(0)?->textContent ?? ''));
+            $this->assertSame('COM-PC-HP400G9', trim($dom->query('./small[contains(@class, "codigo-concepto")]', $celda)->item(0)?->textContent ?? ''));
         }
     }
 

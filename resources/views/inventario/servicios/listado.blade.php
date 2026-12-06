@@ -57,8 +57,7 @@
                     @forelse ($servicios as $servicio)
                         <tr>
                             <th scope="row" data-etiqueta="Servicio">
-                                <strong>{{ $servicio->nombre }}</strong>
-                                <span class="detalle-tabla">{{ $servicio->codigo }}</span>
+                                <x-nombre-con-codigo :nombre="$servicio->nombre" :codigo="$servicio->codigo" />
                             </th>
                             <td data-etiqueta="Categoría">{{ $servicio->categoria?->nombre }}</td>
                             <td data-etiqueta="Unidad">{{ $servicio->unidad }}</td>

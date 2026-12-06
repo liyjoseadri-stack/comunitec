@@ -55,8 +55,7 @@
                     @forelse ($productos as $producto)
                         <tr>
                             <th scope="row" data-etiqueta="Producto">
-                                <strong>{{ $producto->nombre }}</strong>
-                                <span class="detalle-tabla">{{ $producto->codigo }}</span>
+                                <x-nombre-con-codigo :nombre="$producto->nombre" :codigo="$producto->codigo" />
                             </th>
                             <td data-etiqueta="Categoría">
                                 {{ $producto->categoria?->nombre ?? 'Sin categoría' }}
