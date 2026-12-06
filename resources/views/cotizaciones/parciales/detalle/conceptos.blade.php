@@ -17,6 +17,9 @@
                 @if ($puedeAgregarConcepto)
                     @include('cotizaciones.parciales.detalle.formulario-concepto')
                 @endif
+                @php
+                    $partidasSinPc = $cotizacion->partidas->whereNull('configuracion_pc_cotizacion_id');
+                @endphp
                 @foreach ($cotizacion->configuracionesPc as $configuracionPc)
                     @php
                         $partidasPc = $cotizacion->partidas
@@ -47,60 +50,111 @@
                                 <strong>${{ number_format((float) $partidasPc->sum('subtotal'), 2) }}</strong>
                             </div>
                         </div>
-                        <ul class="cotizacion-pc-resumen__componentes">
-                            @foreach ($partidasPc->filter(fn ($partidaPc) => in_array($partidaPc->tipo_componente_pc, $tiposPrincipalesPc, true)) as $partidaPc)
-                                <li>
-                                    <span><strong>{{ \App\Models\Producto::etiquetaTipoComponentePc($partidaPc->tipo_componente_pc) }}:</strong> {{ number_format((float) $partidaPc->cantidad / $cantidadPc, 0) }} × {{ $partidaPc->nombreHistorico() }} por PC</span>
-                                    <strong>${{ number_format((float) $partidaPc->subtotal, 2) }}</strong>
-                                </li>
-                            @endforeach
-                            @if ($partidasPc->reject(fn ($partidaPc) => in_array($partidaPc->tipo_componente_pc, $tiposPrincipalesPc, true))->isNotEmpty())
-                                <li class="cotizacion-pc-resumen__separador"><strong>Extras opcionales</strong></li>
-                                @foreach ($partidasPc->reject(fn ($partidaPc) => in_array($partidaPc->tipo_componente_pc, $tiposPrincipalesPc, true)) as $partidaPc)
+                        <details class="detalle-pc-componentes">
+                            <summary class="boton boton--contorno boton--compacto" title="Ver componentes" aria-label="Ver componentes: {{ $configuracionPc->nombre }}">
+                                <x-icono nombre="ver" />
+                                <span class="texto-solo-lectores">Ver componentes</span>
+                            </summary>
+                            <ul class="cotizacion-pc-resumen__componentes">
+                                @foreach ($partidasPc->filter(fn ($partidaPc) => in_array($partidaPc->tipo_componente_pc, $tiposPrincipalesPc, true)) as $partidaPc)
                                     <li>
                                         <span><strong>{{ \App\Models\Producto::etiquetaTipoComponentePc($partidaPc->tipo_componente_pc) }}:</strong> {{ number_format((float) $partidaPc->cantidad / $cantidadPc, 0) }} × {{ $partidaPc->nombreHistorico() }} por PC</span>
                                         <strong>${{ number_format((float) $partidaPc->subtotal, 2) }}</strong>
                                     </li>
                                 @endforeach
-                            @endif
-                        </ul>
-                        <p class="texto-ayuda">Esta PC se administra como un solo concepto. Sus componentes se reservan individualmente al aceptar la cotización.</p>
+                                @if ($partidasPc->reject(fn ($partidaPc) => in_array($partidaPc->tipo_componente_pc, $tiposPrincipalesPc, true))->isNotEmpty())
+                                    <li class="cotizacion-pc-resumen__separador"><strong>Extras opcionales</strong></li>
+                                    @foreach ($partidasPc->reject(fn ($partidaPc) => in_array($partidaPc->tipo_componente_pc, $tiposPrincipalesPc, true)) as $partidaPc)
+                                        <li>
+                                            <span><strong>{{ \App\Models\Producto::etiquetaTipoComponentePc($partidaPc->tipo_componente_pc) }}:</strong> {{ number_format((float) $partidaPc->cantidad / $cantidadPc, 0) }} × {{ $partidaPc->nombreHistorico() }} por PC</span>
+                                            <strong>${{ number_format((float) $partidaPc->subtotal, 2) }}</strong>
+                                        </li>
+                                    @endforeach
+                                @endif
+                            </ul>
+                            <p class="texto-ayuda">Esta PC se administra como un solo concepto. Sus componentes se reservan individualmente al aceptar la cotización.</p>
+                        </details>
                     </article>
                 @endforeach
-                <x-tabla-responsive etiqueta="Productos y servicios de la cotización" class="contenedor-partidas" :vacia="$cotizacion->partidas->isEmpty()">
-                    <table class="tabla-registros tabla-partidas">
-                        <thead>
-                            <tr>
-                                <th scope="col">Tipo</th>
-                                <th scope="col">Concepto</th>
-                                <th scope="col">
-                                    Descripción
-                                </th>
-                                <th scope="col">
-                                    Cantidad
-                                </th>
-                                <th scope="col">
-                                    Precio
-                                </th>
-                                <th scope="col">
-                                    Subtotal
-                                </th>
-                                <th scope="col">
-                                    Acciones
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @php($partidasSinPc = $cotizacion->partidas->whereNull('configuracion_pc_cotizacion_id'))
-                            @forelse ($partidasSinPc as $partida)
-                                @if (! $partida->configuracion_pc_cotizacion_id && $puedeEditar && in_array($cotizacion->estado, ['borrador', 'pendiente', 'aceptada'], true))
+                @if ($partidasSinPc->isNotEmpty() || $cotizacion->configuracionesPc->isEmpty())
+                    <x-tabla-responsive etiqueta="Productos y servicios de la cotización" class="contenedor-partidas" adaptable :vacia="$partidasSinPc->isEmpty()">
+                        <table class="tabla-registros tabla-partidas tabla-adaptable">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Tipo</th>
+                                    <th scope="col">Concepto</th>
+                                    <th scope="col">
+                                        Descripción
+                                    </th>
+                                    <th scope="col">
+                                        Cantidad
+                                    </th>
+                                    <th scope="col">
+                                        Precio
+                                    </th>
+                                    <th scope="col">
+                                        Subtotal
+                                    </th>
+                                    <th scope="col">
+                                        Acciones
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse ($partidasSinPc as $partida)
+                                    @php
+                                        $puedeEditarPartida = $puedeEditar && in_array($cotizacion->estado, ['borrador', 'pendiente', 'aceptada'], true);
+                                        $panelEdicion = 'edicion-concepto-'.$partida->id;
+                                        $abrirEdicion = $errors->any() && old('formulario_cotizacion') === $panelEdicion;
+                                    @endphp
                                     <tr>
-                                        <td colspan="7">
-                                            <details>
-                                                <summary>Editar concepto: {{ $partida->descripcion }}</summary>
+                                        <td data-etiqueta="Tipo"><span class="texto-tipo-concepto">{{ ucfirst($partida->tipo) }}</span></td>
+                                        <th scope="row" data-etiqueta="Concepto">
+                                            {{ $partida->nombreHistorico() }}
+                                            @if ($partida->codigoHistorico())
+                                                <small class="detalle-tabla">{{ $partida->codigoHistorico() }}</small>
+                                            @endif
+                                        </th>
+                                        <td data-etiqueta="Descripción">
+                                            {{ $partida->descripcion }}
+                                        </td>
+                                        <td data-etiqueta="Cantidad">
+                                            {{ $partida->cantidad }}
+                                        </td>
+                                        <td data-etiqueta="Precio">
+                                            ${{ $partida->precio_unitario }}
+                                        </td>
+                                        <td data-etiqueta="Subtotal">
+                                            ${{ $partida->subtotal }}
+                                        </td>
+                                        <td class="acciones-tabla" data-etiqueta="Acciones">
+                                            <x-grupo-acciones-fila>
+                                                @if ($puedeEditarPartida)
+                                                    <x-boton compacto variante="secundario" icono="editar" data-abrir-cotizacion :aria-controls="$panelEdicion" :aria-expanded="$abrirEdicion ? 'true' : 'false'" :aria-label="'Editar concepto: '.$partida->nombreHistorico()">Editar</x-boton>
+                                                @endif
+                                                @if ($puedeEditar && $cotizacion->estado === 'borrador')
+                                                    <form method="post" action="{{ route('cotizaciones.partidas.eliminar', [$cotizacion, $partida]) }}"
+                                                        data-confirmar data-confirmar-titulo="Quitar concepto"
+                                                        data-confirmar-mensaje="Se quitará {{ $partida->descripcion }} de la cotización {{ $cotizacion->folio }} y se recalculará el total."
+                                                        data-confirmar-etiqueta="Quitar concepto">
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <x-boton compacto variante="peligro" tipo="submit" icono="eliminar" :aria-label="'Quitar concepto: '.$partida->nombreHistorico()">
+                                                            Quitar
+                                                        </x-boton>
+                                                    </form>
+                                                @endif
+                                            </x-grupo-acciones-fila>
+                                        </td>
+                                    </tr>
+                                    @if ($puedeEditarPartida)
+                                        <tr id="{{ $panelEdicion }}" class="fila-editor-concepto" @if (! $abrirEdicion) hidden @endif>
+                                            <td colspan="7">
+                                                <h3>Editar concepto</h3>
                                                 <form class="formulario-administrativo" method="post" action="{{ route('cotizaciones.partidas.actualizar', [$cotizacion, $partida]) }}">
                                                     @csrf
                                                     @method('PUT')
+                                                    <input type="hidden" name="formulario_cotizacion" value="{{ $panelEdicion }}">
                                                     <input type="hidden" name="tipo" value="{{ $partida->tipo }}">
                                                     <input type="hidden" name="producto_id" value="{{ $partida->producto_id }}">
                                                     <input type="hidden" name="servicio_id" value="{{ $partida->servicio_id }}">
@@ -109,7 +163,7 @@
                                                             Concepto libre
                                                             <input
                                                                 name="descripcion"
-                                                                value="{{ $partida->descripcion }}"
+                                                                value="{{ $abrirEdicion ? old('descripcion') : $partida->descripcion }}"
                                                                 required
                                                             >
                                                         </label>
@@ -119,11 +173,11 @@
                                                         <input
                                                             type="number"
                                                             name="cantidad"
-                                                            value="{{ $partida->cantidad }}"
+                                                            value="{{ $abrirEdicion ? old('cantidad') : $partida->cantidad }}"
                                                             min="1"
                                                             step="1"
                                                             inputmode="numeric"
-                                                            data-entero
+                                                            data-entero data-foco-cotizacion
                                                             required
                                                         >
                                                     </label>
@@ -133,7 +187,7 @@
                                                             <input
                                                                 type="number"
                                                                 name="precio_unitario"
-                                                                value="{{ $partida->precio_unitario }}"
+                                                                value="{{ $abrirEdicion ? old('precio_unitario') : $partida->precio_unitario }}"
                                                                 min="0"
                                                                 step="0.01"
                                                                 required
@@ -141,65 +195,24 @@
                                                         </label>
                                                     @endif
                                                     <input type="hidden" name="porcentaje_descuento" value="0">
-                                                    <button type="submit">
-                                                        Guardar cambios
-                                                    </button>
+                                                    <div class="acciones-formulario">
+                                                        <x-boton variante="contorno" data-cerrar-cotizacion>Cerrar</x-boton>
+                                                        <x-boton tipo="submit">Guardar cambios</x-boton>
+                                                    </div>
                                                 </form>
-                                            </details>
+                                            </td>
+                                        </tr>
+                                    @endif
+                                @empty
+                                    <tr>
+                                        <td colspan="7" class="tabla-estado-vacio">
+                                            <x-estado-vacio mensaje="Esta cotización todavía no tiene conceptos." />
                                         </td>
                                     </tr>
-                                @endif
-                                <tr>
-                                    <td><span class="texto-tipo-concepto">{{ ucfirst($partida->tipo) }}</span></td>
-                                    <th scope="row">
-                                        {{ $partida->nombreHistorico() }}
-                                        @if ($partida->configuracionPc)
-                                            <small class="detalle-tabla">PC: {{ $partida->configuracionPc->nombre }} · {{ \App\Models\Producto::etiquetaTipoComponentePc($partida->tipo_componente_pc) }}</small>
-                                        @endif
-                                        @if ($partida->codigoHistorico())
-                                            <small class="detalle-tabla">{{ $partida->codigoHistorico() }}</small>
-                                        @endif
-                                    </th>
-                                    <td>
-                                        {{ $partida->descripcion }}
-                                    </td>
-                                    <td>
-                                        {{ $partida->cantidad }}
-                                    </td>
-                                    <td>
-                                        ${{ $partida->precio_unitario }}
-                                    </td>
-                                    <td>
-                                        ${{ $partida->subtotal }}
-                                    </td>
-                                    <td>
-                                        <x-grupo-acciones-fila>
-                                            @if (! $partida->configuracion_pc_cotizacion_id && $puedeEditar && $cotizacion->estado === 'borrador')
-                                                <form class="formulario-administrativo" method="post" action="{{ route('cotizaciones.partidas.eliminar', [$cotizacion, $partida]) }}"
-                                                    data-confirmar data-confirmar-titulo="Quitar concepto"
-                                                    data-confirmar-mensaje="Se quitará {{ $partida->descripcion }} de la cotización {{ $cotizacion->folio }} y se recalculará el total."
-                                                    data-confirmar-etiqueta="Quitar concepto">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <x-boton variante="peligro" tipo="submit" compacto>
-                                                        Quitar
-                                                    </x-boton>
-                                                </form>
-                                            @endif
-                                        </x-grupo-acciones-fila>
-                                    </td>
-                                </tr>
-                            @empty
-                                @if ($cotizacion->configuracionesPc->isEmpty())
-                                <tr>
-                                    <td colspan="7" class="tabla-estado-vacio">
-                                        <x-estado-vacio mensaje="Esta cotización todavía no tiene conceptos." />
-                                    </td>
-                                </tr>
-                                @endif
-                            @endforelse
-                        </tbody>
-                    </table>
-                </x-tabla-responsive>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </x-tabla-responsive>
+                @endif
                 <p class="total-detalle-cotizacion"><strong>Total: ${{ number_format((float) $cotizacion->total, 2) }} MXN</strong></p>
             </section>

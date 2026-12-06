@@ -39,18 +39,18 @@
                 <input type="hidden" name="token_envio" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
                 <x-boton tipo="submit">Enviar cotización</x-boton>
             </form>
-        <details class="acciones-adicionales-cotizacion" data-zona-destructiva>
-            <summary class="boton boton--contorno">Más acciones<x-icono nombre="chevron-derecha" /></summary>
-            <div class="grupo-acciones acciones-cotizacion">
-                <form class="formulario-administrativo" method="post" action="{{ route('cotizaciones.cancelar', $cotizacion) }}"
-                    data-confirmar data-confirmar-titulo="Cancelar cotización"
-                    data-confirmar-mensaje="La cotización {{ $cotizacion->folio }} quedará cancelada y no podrá enviarse ni convertirse en venta."
-                    data-confirmar-etiqueta="Cancelar cotización">
-                    @csrf
-                    <x-boton variante="peligro" tipo="submit">Cancelar cotización</x-boton>
-                </form>
-            </div>
-        </details>
+            <details class="acciones-adicionales-cotizacion" data-zona-destructiva>
+                <summary class="boton boton--contorno">Más acciones<x-icono nombre="chevron-derecha" /></summary>
+                <div class="grupo-acciones acciones-cotizacion">
+                    <form class="formulario-administrativo" method="post" action="{{ route('cotizaciones.cancelar', $cotizacion) }}"
+                        data-confirmar data-confirmar-titulo="Cancelar cotización"
+                        data-confirmar-mensaje="La cotización {{ $cotizacion->folio }} quedará cancelada y no podrá enviarse ni convertirse en venta."
+                        data-confirmar-etiqueta="Cancelar cotización">
+                        @csrf
+                        <x-boton variante="peligro" tipo="submit">Cancelar cotización</x-boton>
+                    </form>
+                </div>
+            </details>
         </div>
     @elseif ($puedeEditar && $cotizacion->estado === \App\Models\Cotizacion::ESTADO_PENDIENTE)
         <div class="accion-principal-cotizacion" data-accion-principal>
@@ -63,41 +63,41 @@
                 <input type="hidden" name="token_envio" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
                 <x-boton variante="contorno" tipo="submit">Enviar por correo</x-boton>
             </form>
-        <details class="acciones-adicionales-cotizacion" data-zona-destructiva>
-            <summary class="boton boton--contorno">Más acciones<x-icono nombre="chevron-derecha" /></summary>
-            <div class="grupo-acciones acciones-cotizacion">
-                <form class="formulario-administrativo" method="post" action="{{ route('cotizaciones.rechazar', $cotizacion) }}"
-                    data-confirmar data-confirmar-titulo="Rechazar cotización"
-                    data-confirmar-mensaje="La cotización {{ $cotizacion->folio }} quedará rechazada y no podrá aceptarse ni convertirse en venta."
-                    data-confirmar-etiqueta="Rechazar cotización">
-                    @csrf
-                    <x-boton variante="peligro" tipo="submit">Rechazar cotización</x-boton>
-                </form>
-                <form class="formulario-administrativo" method="post" action="{{ route('cotizaciones.cancelar', $cotizacion) }}"
-                    data-confirmar data-confirmar-titulo="Cancelar cotización"
-                    data-confirmar-mensaje="La cotización {{ $cotizacion->folio }} quedará cancelada y no podrá aceptarse ni convertirse en venta."
-                    data-confirmar-etiqueta="Cancelar cotización">
-                    @csrf
-                    <x-boton variante="peligro" tipo="submit">Cancelar cotización</x-boton>
-                </form>
-            </div>
-        </details>
+            <details class="acciones-adicionales-cotizacion" data-zona-destructiva>
+                <summary class="boton boton--contorno">Más acciones<x-icono nombre="chevron-derecha" /></summary>
+                <div class="grupo-acciones acciones-cotizacion">
+                    <form class="formulario-administrativo" method="post" action="{{ route('cotizaciones.rechazar', $cotizacion) }}"
+                        data-confirmar data-confirmar-titulo="Rechazar cotización"
+                        data-confirmar-mensaje="La cotización {{ $cotizacion->folio }} quedará rechazada y no podrá aceptarse ni convertirse en venta."
+                        data-confirmar-etiqueta="Rechazar cotización">
+                        @csrf
+                        <x-boton variante="peligro" tipo="submit">Rechazar cotización</x-boton>
+                    </form>
+                    <form class="formulario-administrativo" method="post" action="{{ route('cotizaciones.cancelar', $cotizacion) }}"
+                        data-confirmar data-confirmar-titulo="Cancelar cotización"
+                        data-confirmar-mensaje="La cotización {{ $cotizacion->folio }} quedará cancelada y no podrá aceptarse ni convertirse en venta."
+                        data-confirmar-etiqueta="Cancelar cotización">
+                        @csrf
+                        <x-boton variante="peligro" tipo="submit">Cancelar cotización</x-boton>
+                    </form>
+                </div>
+            </details>
         </div>
     @elseif ($puedeEditar && $cotizacion->estado === \App\Models\Cotizacion::ESTADO_ACEPTADA)
         <div class="accion-principal-cotizacion" data-accion-principal>
             <x-boton :href="route('ventas.crear', $cotizacion)">Continuar en Ventas</x-boton>
-        <details class="acciones-adicionales-cotizacion" data-zona-destructiva>
-            <summary class="boton boton--contorno">Más acciones<x-icono nombre="chevron-derecha" /></summary>
-            <div class="grupo-acciones acciones-cotizacion">
-                <form class="formulario-administrativo" method="post" action="{{ route('cotizaciones.cancelar', $cotizacion) }}"
-                    data-confirmar data-confirmar-titulo="Cancelar y liberar reservas"
-                    data-confirmar-mensaje="La cotización {{ $cotizacion->folio }} quedará cancelada y se liberarán sus reservas de inventario. No podrá convertirse en venta."
-                    data-confirmar-etiqueta="Cancelar y liberar reservas">
-                    @csrf
-                    <x-boton variante="peligro" tipo="submit">Cancelar y liberar piezas</x-boton>
-                </form>
-            </div>
-        </details>
+            <details class="acciones-adicionales-cotizacion" data-zona-destructiva>
+                <summary class="boton boton--contorno">Más acciones<x-icono nombre="chevron-derecha" /></summary>
+                <div class="grupo-acciones acciones-cotizacion">
+                    <form class="formulario-administrativo" method="post" action="{{ route('cotizaciones.cancelar', $cotizacion) }}"
+                        data-confirmar data-confirmar-titulo="Cancelar y liberar reservas"
+                        data-confirmar-mensaje="La cotización {{ $cotizacion->folio }} quedará cancelada y se liberarán sus reservas de inventario. No podrá convertirse en venta."
+                        data-confirmar-etiqueta="Cancelar y liberar reservas">
+                        @csrf
+                        <x-boton variante="peligro" tipo="submit">Cancelar y liberar piezas</x-boton>
+                    </form>
+                </div>
+            </details>
         </div>
     @endif
 </section>

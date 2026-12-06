@@ -143,7 +143,7 @@ h2 { margin-bottom: var(--espacio-4); color: #20343a; font-size: 1.18rem; line-h
 .cuadricula-detalle dt { margin-bottom: var(--espacio-1); color: var(--texto-suave); font-size: 0.8rem; font-weight: 700; text-transform: uppercase; }
 .cuadricula-detalle dd { margin: 0; color: var(--texto); font-weight: 600; }
 
-.bloque-administrativo, .detalle-cotizacion > form, .detalle-cotizacion details {
+.bloque-administrativo, .detalle-cotizacion > form {
     margin-bottom: var(--espacio-6);
     padding: clamp(1rem, 2.4vw, 1.5rem);
     background: var(--superficie);
@@ -284,6 +284,7 @@ h2 { margin-bottom: var(--espacio-4); color: #20343a; font-size: 1.18rem; line-h
     color: var(--texto-suave);
 }
 .accion-principal-cotizacion {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -299,17 +300,53 @@ h2 { margin-bottom: var(--espacio-4); color: #20343a; font-size: 1.18rem; line-h
     border: 0;
     box-shadow: none;
 }
-.acciones-adicionales-cotizacion {
-    margin-top: var(--espacio-3);
+.detalle-cotizacion details:is(.acciones-adicionales-cotizacion, .detalle-pc-componentes) {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
 }
-.acciones-adicionales-cotizacion > summary {
-    display: list-item;
-    list-style-position: inside;
+.detalle-cotizacion details:is(.acciones-adicionales-cotizacion, .detalle-pc-componentes) > summary {
+    display: inline-flex;
     width: fit-content;
+    margin: 0;
+    background: var(--superficie);
+    border-color: var(--borde-fuerte);
+    box-shadow: none;
 }
+.detalle-cotizacion details:is(.acciones-adicionales-cotizacion, .detalle-pc-componentes) > summary:hover {
+    background: var(--marca-50);
+    border-color: var(--marca-600);
+}
+.detalle-cotizacion details[open]:is(.acciones-adicionales-cotizacion, .detalle-pc-componentes) > summary {
+    margin-bottom: 0;
+    box-shadow: none;
+}
+.detalle-cotizacion .acciones-adicionales-cotizacion[open] > summary .icono-interfaz { rotate: 90deg; }
+.acciones-adicionales-cotizacion { position: relative; }
 .acciones-adicionales-cotizacion .acciones-cotizacion {
-    justify-content: flex-start;
-    margin-top: var(--espacio-3);
+    position: absolute;
+    z-index: 4;
+    inset-block-start: calc(100% + var(--espacio-2));
+    inset-inline-end: 0;
+    display: grid;
+    width: max-content;
+    max-width: min(17rem, calc(100vw - 2rem));
+    padding: var(--espacio-2);
+    background: var(--superficie);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio-control);
+    box-shadow: var(--sombra);
+}
+.acciones-cotizacion .boton { width: 100%; justify-content: flex-start; white-space: normal; }
+.detalle-cotizacion .detalle-pc-componentes .cotizacion-pc-resumen__componentes { margin-top: var(--espacio-3); }
+.detalle-cotizacion .cotizacion-pc-resumen :is(h3, p, li) { overflow-wrap: anywhere; }
+.detalle-cotizacion .cotizacion-pc-resumen__componentes li > span { min-width: 0; }
+.detalle-cotizacion .cotizacion-pc-resumen__componentes li > strong { flex: 0 0 auto; }
+@media (max-width: 36rem) {
+    .acciones-adicionales-cotizacion { position: static; }
+    .acciones-adicionales-cotizacion .acciones-cotizacion { inset-inline: 0 auto; max-width: 100%; }
 }
 .panel-captura-cotizacion {
     margin-block: var(--espacio-4);
@@ -668,7 +705,7 @@ kbd { display: inline-flex; min-width: 1.75rem; min-height: 1.6rem; margin-right
 }
 .tabla-registros { width: 100%; min-width: 44rem; border-collapse: collapse; table-layout: fixed; }
 .tabla-catalogo { min-width: 54rem; }
-.tabla-partidas { min-width: 46rem; }
+.tabla-registros.tabla-partidas { min-width: 0; }
 .tabla-captura-cotizacion {
     min-width: 0;
     table-layout: fixed;
@@ -1040,8 +1077,45 @@ a.tarjeta-indicador:focus-visible { transform: translateY(-2px); }
     box-shadow: 0 0 0 3px rgb(19 128 129 / 10%);
 }
 .detalle-cotizacion summary:focus-visible { outline-offset: 3px; }
-.tabla-partidas th:first-child { width: 34%; }
-.tabla-partidas details { max-width: min(38rem, calc(100vw - 8rem)); margin-bottom: 0; }
+.tabla-partidas thead th:nth-child(2) { width: 21%; }
+.tabla-partidas thead th:nth-child(3) { width: 20%; }
+.tabla-partidas thead th:nth-child(4) { width: 9%; }
+.tabla-partidas thead :is(th:nth-child(5), th:nth-child(6)) { width: 13%; }
+.tabla-registros.tabla-partidas:has(.acciones-tabla) thead th:last-child { width: 15%; }
+.tabla-partidas tbody td:is(:nth-child(4), :nth-child(5), :nth-child(6)) { font-variant-numeric: tabular-nums; }
+.tabla-partidas td .grupo-acciones-fila { flex-wrap: wrap; }
+.tabla-partidas .fila-editor-concepto[hidden] { display: none; }
+.tabla-partidas .fila-editor-concepto h3 { margin: 0 0 var(--espacio-2); }
+.tabla-partidas .fila-editor-concepto .formulario-administrativo {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    border: 0;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+}
+.tabla-partidas .fila-editor-concepto .acciones-formulario { grid-column: 1 / -1; flex-wrap: wrap; }
+@media (max-width: 48rem) {
+    .tabla-adaptable.tabla-partidas tbody th[scope="row"] { white-space: normal; }
+    .tabla-adaptable.tabla-partidas tbody td[data-etiqueta="Descripción"],
+    .tabla-adaptable.tabla-partidas tbody td[colspan] { grid-column: 1 / -1; }
+    .tabla-adaptable.tabla-partidas tbody td.acciones-tabla {
+        display: block;
+        grid-column: 1 / -1;
+        width: auto;
+    }
+    .tabla-adaptable.tabla-partidas .acciones-tabla .grupo-acciones-fila {
+        display: flex;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+    }
+    .tabla-adaptable.tabla-partidas .acciones-tabla .grupo-acciones-fila > *,
+    .tabla-adaptable.tabla-partidas .acciones-tabla .grupo-acciones-fila .boton {
+        width: auto;
+        max-width: 100%;
+        white-space: nowrap;
+    }
+    .tabla-adaptable.tabla-partidas .fila-editor-concepto { grid-template-columns: minmax(0, 1fr); }
+}
 .flujo-registro-venta { display: grid; gap: var(--espacio-6); }
 .flujo-registro-venta .bloque-administrativo { margin-bottom: 0; }
 .encabezado-seccion--venta { align-items: flex-start; margin-bottom: var(--espacio-5); }
@@ -1218,7 +1292,7 @@ a.tarjeta-indicador:focus-visible { transform: translateY(-2px); }
     .campo-formulario--ancho, .formulario-concepto .campo-descripcion, .formulario-concepto .ayuda-formulario, .formulario-concepto .acciones-formulario { grid-column: auto; }
     .acciones-formulario { justify-content: stretch; }
     .acciones-formulario .boton, .acciones-formulario button { width: 100%; }
-    .bloque-administrativo, .detalle-cotizacion > form, .detalle-cotizacion details { padding: var(--espacio-4); }
+    .bloque-administrativo, .detalle-cotizacion > form { padding: var(--espacio-4); }
     .tabla-registros { font-size: 0.9rem; }
     .creador-cotizacion__cabecera, .creador-cotizacion__cierre { grid-template-columns: 1fr; }
     .creador-cotizacion__cliente, .creador-cotizacion__notas { grid-column: auto; }

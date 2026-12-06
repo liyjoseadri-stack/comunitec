@@ -148,6 +148,8 @@ class PresentacionDetalleCotizacionTest extends TestCase
         $this->assertSame(1, $dom->query('//tr[th[@scope="row"]]//button[@aria-controls="'.$panel.'" and @aria-expanded="false"]')->length);
         $this->assertSame(1, $dom->query('//tr[@id="'.$panel.'" and @hidden]//form')->length);
         $this->assertSame(1, $dom->query('//tr[th[@scope="row"]]//form[@data-confirmar]')->length);
+        $this->assertSame(1, $dom->query('//button[@aria-controls="'.$panel.'" and contains(@class, "boton--compacto") and @aria-label]//svg')->length);
+        $this->assertSame(1, $dom->query('//form[@action="'.route('cotizaciones.partidas.eliminar', [$cotizacion, $partida]).'" and @data-confirmar]//button[contains(@class, "boton--compacto") and @aria-label]//svg')->length);
         $respuesta->assertSee($descripcion)->assertDontSee('Desplaza la tabla horizontalmente');
     }
 
@@ -168,6 +170,7 @@ class PresentacionDetalleCotizacionTest extends TestCase
         $respuesta = $this->get(route('cotizaciones.detalle', $cotizacion))->assertOk()->assertSee('Teclado de prueba');
         $dom = $this->leerDom($respuesta->getContent());
         $this->assertSame(1, $dom->query('//details[not(@open)]/summary[contains(., "Ver componentes")]')->length);
+        $this->assertSame(1, $dom->query('//details[not(@open)]/summary[contains(@class, "boton--compacto") and contains(@aria-label, "Ver componentes")]//svg')->length);
         $this->assertSame(0, $dom->query('//table[contains(@class, "tabla-partidas")]')->length);
     }
 

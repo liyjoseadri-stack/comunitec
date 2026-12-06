@@ -129,7 +129,10 @@ class TablasAccesiblesTest extends TestCase
     public function test_las_tablas_tecnicas_tienen_region_enfocable_e_instruccion_vinculada(): void
     {
         [, $cotizacion, $venta] = $this->datos();
-        foreach (['/cotizaciones/'.$cotizacion->id, '/ventas/registrar/'.$cotizacion->id, '/ventas/'.$venta->id] as $ruta) {
+        $detalleCotizacion = $this->dom($this->get('/cotizaciones/'.$cotizacion->id)->assertOk()->getContent());
+        $this->assertSame(1, $detalleCotizacion->query('//table[contains(@class, "tabla-partidas") and contains(@class, "tabla-adaptable")]')->length);
+        $this->assertSame(0, $detalleCotizacion->query('//*[contains(@class, "contenedor-partidas") and @aria-describedby]')->length);
+        foreach (['/ventas/registrar/'.$cotizacion->id, '/ventas/'.$venta->id] as $ruta) {
             $dom = $this->dom($this->get($ruta)->assertOk()->getContent());
             $regiones = $dom->query('//*[contains(@class, "tabla-responsive--tecnica")]');
             $this->assertGreaterThan(0, $regiones->length, $ruta);

@@ -75,8 +75,7 @@ h2 {
 .selector-periodo .formulario-periodo label { color: var(--texto-suave); }
 
 .bloque-administrativo,
-.detalle-cotizacion > form,
-.detalle-cotizacion details {
+.detalle-cotizacion > form {
     margin-bottom: 1.5rem;
     padding: clamp(1.25rem, 1.7vw, 1.75rem);
     background: var(--superficie);
@@ -224,7 +223,8 @@ textarea:focus {
 .tabla-registros:has(.acciones-tabla) thead th:last-child { width: 11rem; }
 .tabla-registros .grupo-acciones-fila { flex-wrap: nowrap; }
 .tabla-registros .grupo-acciones-fila form { display: inline-flex; }
-.acciones-tabla .boton--compacto:has(.icono-interfaz) {
+.acciones-tabla .boton--compacto:has(.icono-interfaz),
+.detalle-cotizacion .detalle-pc-componentes > summary.boton--compacto {
     width: 2.5rem;
     min-width: 2.5rem;
     height: 2.5rem;
@@ -232,7 +232,8 @@ textarea:focus {
     padding: 0;
     border-radius: 0.625rem;
 }
-.acciones-tabla .boton--compacto:has(.icono-interfaz) .icono-interfaz {
+.acciones-tabla .boton--compacto:has(.icono-interfaz) .icono-interfaz,
+.detalle-cotizacion .detalle-pc-componentes > summary .icono-interfaz {
     width: 1.05rem;
     height: 1.05rem;
 }
@@ -305,8 +306,7 @@ textarea:focus {
     body { font-size: 16px; }
     .pagina-administrativa { width: min(calc(100% - 1.25rem), 112rem); padding: 1rem 0 2.5rem; }
     .bloque-administrativo,
-    .detalle-cotizacion > form,
-    .detalle-cotizacion details { padding: 1rem; border-radius: 0.75rem; }
+    .detalle-cotizacion > form { padding: 1rem; border-radius: 0.75rem; }
     .encabezado-seccion { align-items: stretch; }
     .encabezado-seccion--acciones > .grupo-acciones,
     .encabezado-seccion--acciones > .grupo-acciones .boton { width: 100%; }
