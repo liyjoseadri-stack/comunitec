@@ -10,7 +10,7 @@
             <div>
                 <p class="ceja-seccion">Nuevo registro</p>
                 <h2 id="titulo-registrar-producto">Registrar producto</h2>
-                <p>Define su identificación, clasificación, precio y control de existencias.</p>
+                <p>Define su identificación y clasificación. El precio se captura en cada cotización.</p>
             </div>
             <div class="grupo-acciones">
                 <x-boton variante="contorno" :href="route('inventario.productos.listado')">Regresar al listado</x-boton>

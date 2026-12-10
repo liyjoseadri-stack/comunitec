@@ -29,8 +29,6 @@ class PersonalizacionPcCotizacionTest extends TestCase
             'nombre' => 'Procesador Ryzen',
             'codigo' => 'CPU-01',
             'unidad' => 'pieza',
-            'precio' => 3500,
-            'existencias' => 4,
             'tipo_componente_pc' => Producto::TIPO_COMPONENTE_PROCESADOR,
         ]);
 
@@ -44,6 +42,7 @@ class PersonalizacionPcCotizacionTest extends TestCase
                     'producto_id' => $producto->id,
                     'tipo_componente_pc' => Producto::TIPO_COMPONENTE_PROCESADOR,
                     'cantidad' => 1,
+                    'precio_unitario' => 3500,
                 ]],
             ]],
         ]);
@@ -56,6 +55,7 @@ class PersonalizacionPcCotizacionTest extends TestCase
         $this->assertNull($configuracion->pc_armada_id);
         $this->assertSame($producto->id, $configuracion->partidas->sole()->producto_id);
         $this->assertSame($configuracion->id, $configuracion->partidas->sole()->configuracion_pc_cotizacion_id);
+        $this->assertSame('3500.00', $configuracion->partidas->sole()->precio_unitario);
     }
 
     public function test_rechaza_un_producto_con_apartado_incorrecto(): void
@@ -74,8 +74,6 @@ class PersonalizacionPcCotizacionTest extends TestCase
             'nombre' => 'Placa madre',
             'codigo' => 'MB-01',
             'unidad' => 'pieza',
-            'precio' => 2200,
-            'existencias' => 2,
             'tipo_componente_pc' => Producto::TIPO_COMPONENTE_PLACA_MADRE,
         ]);
 
@@ -88,8 +86,9 @@ class PersonalizacionPcCotizacionTest extends TestCase
                     'producto_id' => $producto->id,
                     'tipo_componente_pc' => Producto::TIPO_COMPONENTE_MEMORIA_RAM,
                     'cantidad' => 1,
+                    'precio_unitario' => 2200,
                 ]],
             ]],
-        ])->assertUnprocessable();
+        ])->assertUnprocessable()->assertJsonValidationErrors('pc_armadas.0.componentes.0.tipo_componente_pc');
     }
 }

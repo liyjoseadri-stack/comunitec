@@ -12,7 +12,7 @@
                     @endif
                 </div>
                 @if ($puedeEditar && $cotizacion->estado === 'aceptada')
-                    <p class="ayuda-campo">Si modificas un concepto, se liberarán las piezas reservadas y la cotización volverá a Pendiente.</p>
+                    <p class="ayuda-campo">Si modificas un concepto, la cotización volverá a Pendiente y será necesario aceptarla nuevamente.</p>
                 @endif
                 @if ($puedeAgregarConcepto)
                     @include('cotizaciones.parciales.detalle.formulario-concepto')
@@ -72,7 +72,7 @@
                                     @endforeach
                                 @endif
                             </ul>
-                            <p class="texto-ayuda">Esta PC se administra como un solo concepto. Sus componentes se reservan individualmente al aceptar la cotización.</p>
+                            <p class="texto-ayuda">Los componentes forman un solo concepto y conservan los precios capturados en esta cotización.</p>
                         </details>
                     </article>
                 @endforeach
@@ -178,19 +178,17 @@
                                                             required
                                                         >
                                                     </label>
-                                                    @if ($partida->tipo === 'otro')
-                                                        <label>
-                                                            Precio unitario
-                                                            <input
-                                                                type="number"
-                                                                name="precio_unitario"
-                                                                value="{{ $abrirEdicion ? old('precio_unitario') : $partida->precio_unitario }}"
-                                                                min="0"
-                                                                step="0.01"
-                                                                required
-                                                            >
-                                                        </label>
-                                                    @endif
+                                                    <label>
+                                                        Precio unitario
+                                                        <input
+                                                            type="number"
+                                                            name="precio_unitario"
+                                                            value="{{ $abrirEdicion ? old('precio_unitario') : $partida->precio_unitario }}"
+                                                            min="{{ $partida->tipo === \App\Models\PartidaCotizacion::TIPO_OTRO || (float) $partida->precio_unitario === 0.0 ? '0' : '0.01' }}"
+                                                            step="0.01"
+                                                            required
+                                                        >
+                                                    </label>
                                                     <input type="hidden" name="porcentaje_descuento" value="0">
                                                     <div class="acciones-formulario">
                                                         <x-boton variante="contorno" data-cerrar-cotizacion>Cerrar</x-boton>

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Cotizacion;
-use App\Models\Producto;
 use App\Support\PlazosHabiles;
 use Illuminate\View\View;
 
@@ -14,9 +13,7 @@ class ControladorPanel extends Controller
     public function mostrar(): View
     {
         $entregasPorVencer = collect();
-        $productosStockBajo = collect();
         $totalEntregasPorVencer = 0;
-        $totalProductosStockBajo = 0;
 
         if (auth()->user()->esAdministrador()) {
             $siguienteDiaHabil = PlazosHabiles::sumar(today(), 1);
@@ -34,24 +31,11 @@ class ControladorPanel extends Controller
                 ->orderBy('id')
                 ->limit(self::LIMITE_ALERTAS)
                 ->get();
-
-            $consultaStockBajo = Producto::query()
-                ->where('activo', true)
-                ->where('existencias', '<=', 5);
-
-            $totalProductosStockBajo = (clone $consultaStockBajo)->count();
-            $productosStockBajo = $consultaStockBajo
-                ->orderBy('existencias')
-                ->orderBy('nombre')
-                ->limit(self::LIMITE_ALERTAS)
-                ->get();
         }
 
         return view('panel', [
             'entregasPorVencer' => $entregasPorVencer,
-            'productosStockBajo' => $productosStockBajo,
             'totalEntregasPorVencer' => $totalEntregasPorVencer,
-            'totalProductosStockBajo' => $totalProductosStockBajo,
         ]);
     }
 }

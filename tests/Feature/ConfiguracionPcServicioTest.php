@@ -67,6 +67,7 @@ class ConfiguracionPcServicioTest extends TestCase
                     'producto_id' => $producto->id,
                     'tipo_componente_pc' => Producto::TIPO_COMPONENTE_MEMORIA_RAM,
                     'cantidad' => 2,
+                    'precio_unitario' => 1000,
                     'porcentaje_descuento' => 0,
                 ]],
             ]
@@ -98,7 +99,7 @@ class ConfiguracionPcServicioTest extends TestCase
             [
                 'nombre' => 'Nombre alterado',
                 'descripcion' => 'Descripción alterada.',
-                'componentes' => [],
+                'componentes' => [['producto_id' => $producto->id, 'precio_unitario' => 1350]],
             ],
             $plantilla
         );
@@ -106,9 +107,33 @@ class ConfiguracionPcServicioTest extends TestCase
         $this->assertSame('PC Oficina Lista', $configuracion->nombre);
         $this->assertSame('Equipo armado para oficina.', $configuracion->descripcion);
         $this->assertCount(1, $configuracion->partidas);
+        $this->assertSame('1350.00', $configuracion->partidas->sole()->precio_unitario);
     }
 
-    public function test_multiplica_componentes_precio_y_existencias_por_la_cantidad_de_pcs(): void
+    public function test_no_se_puede_cotizar_una_pc_sin_capturar_el_precio(): void
+    {
+        $producto = $this->producto('Procesador', 'CPU-99', Producto::TIPO_COMPONENTE_PROCESADOR);
+        $cotizacion = $this->cotizacion();
+
+        try {
+            app(ServicioConfiguracionPc::class)->crearConfiguracionEnCotizacion($cotizacion, [
+                'nombre' => 'PC sin precio',
+                'componentes' => [[
+                    'producto_id' => $producto->id,
+                    'tipo_componente_pc' => Producto::TIPO_COMPONENTE_PROCESADOR,
+                    'cantidad' => 1,
+                ]],
+            ]);
+            $this->fail('Se aceptó una PC sin precio en la cotización.');
+        } catch (ValidationException $excepcion) {
+            $this->assertArrayHasKey('componentes.0.precio_unitario', $excepcion->errors());
+        }
+
+        $this->assertDatabaseCount('configuraciones_pc_cotizacion', 0);
+        $this->assertDatabaseCount('partidas_cotizacion', 0);
+    }
+
+    public function test_multiplica_cantidad_y_precio_de_componentes_por_equipos(): void
     {
         $producto = $this->producto('Procesador Ryzen 5', 'CPU-10', Producto::TIPO_COMPONENTE_PROCESADOR);
         $cotizacion = $this->cotizacion();
@@ -122,6 +147,7 @@ class ConfiguracionPcServicioTest extends TestCase
                     'producto_id' => $producto->id,
                     'tipo_componente_pc' => Producto::TIPO_COMPONENTE_PROCESADOR,
                     'cantidad' => 1,
+                    'precio_unitario' => 1000,
                 ]],
             ]
         );
@@ -137,8 +163,6 @@ class ConfiguracionPcServicioTest extends TestCase
             'nombre' => $nombre,
             'codigo' => $codigo,
             'unidad' => 'pieza',
-            'precio' => 1000,
-            'existencias' => 5,
             'tipo_componente_pc' => $tipo,
         ]);
     }

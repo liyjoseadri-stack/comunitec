@@ -18,19 +18,6 @@
     @endforeach
 </x-campo-formulario>
 <x-campo-formulario id="unidad" nombre="unidad" etiqueta="Unidad" :valor="old('unidad', $producto?->unidad ?? 'pieza')" required />
-<x-campo-formulario id="precio" nombre="precio" etiqueta="Precio con IVA" tipo="number" :valor="old('precio', $producto?->precio)" step="0.01" min="0" required />
-<x-campo-formulario id="existencias" nombre="existencias" etiqueta="Existencias" tipo="number" :valor="old('existencias', $producto?->existencias ?? 0)" min="0" required />
-@if ($producto)
-    <x-campo-formulario
-        id="motivo_existencias"
-        nombre="motivo_existencias"
-        etiqueta="Motivo del ajuste de existencias"
-        tipo="textarea"
-        contenedor="campo-formulario campo-formulario--ancho"
-        :valor="old('motivo_existencias')"
-        ayuda="Es obligatorio únicamente cuando cambias la cantidad de existencias."
-    />
-@endif
 <div class="campo-formulario">
     <label class="control-verificacion" for="requiere-numero-serie">
         <input id="requiere-numero-serie" type="checkbox" name="requiere_numero_serie" value="1"

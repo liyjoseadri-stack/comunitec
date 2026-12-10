@@ -60,7 +60,8 @@ class PresentacionDetalleCotizacionTest extends TestCase
             ->assertSee('data-accion-principal', false)
             ->assertSee('Continuar en Ventas')
             ->assertSee('El método de pago y los números de serie se registran en el módulo Ventas.')
-            ->assertSee('Cancelar y liberar piezas')
+            ->assertSee('Cancelar cotización')
+            ->assertDontSee('liberar piezas')
             ->assertSee('data-confirmar', false)
             ->assertDontSee('aria-controls="captura-concepto-cotizacion"', false);
     }

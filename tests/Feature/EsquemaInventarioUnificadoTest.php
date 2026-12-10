@@ -30,8 +30,7 @@ class EsquemaInventarioUnificadoTest extends TestCase
             'nombre' => 'Switch',
             'codigo' => 'SW-DEFAULT',
             'unidad' => 'pieza',
-            'precio' => 1200,
-            'existencias' => 2,
+
         ]);
 
         $this->assertFalse($producto->fresh()->requiere_numero_serie);
@@ -46,8 +45,7 @@ class EsquemaInventarioUnificadoTest extends TestCase
             'codigo' => 'SW-01',
             'descripcion' => 'Switch administrable de 24 puertos',
             'unidad' => 'pieza',
-            'precio' => 1200,
-            'existencias' => 2,
+
             'requiere_numero_serie' => true,
         ]);
 
@@ -87,8 +85,7 @@ class EsquemaInventarioUnificadoTest extends TestCase
             'nombre' => 'Access Point',
             'codigo' => 'AP-01',
             'unidad' => 'pieza',
-            'precio' => 1500,
-            'existencias' => 0,
+
         ]);
         $cotizacion = Cotizacion::create([
             'folio' => 'COT-ESQUEMA-01',

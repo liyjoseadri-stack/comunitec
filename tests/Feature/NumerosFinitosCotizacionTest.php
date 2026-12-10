@@ -56,14 +56,13 @@ class NumerosFinitosCotizacionTest extends TestCase
             'nombre' => 'Producto reservado',
             'codigo' => 'PR-VALIDACION',
             'unidad' => 'pieza',
-            'precio' => 100,
-            'existencias' => 0,
+
         ]);
         $servicio = Servicio::create([
             'nombre' => 'Servicio de prueba',
             'codigo' => 'SER-VALIDACION',
             'unidad' => 'servicio',
-            'precio' => 100,
+
         ]);
         $cotizacion = Cotizacion::create([
             'folio' => 'COT-NUMEROS-FINITOS',
@@ -131,7 +130,6 @@ class NumerosFinitosCotizacionTest extends TestCase
         $this->assertSame($antes, $cotizacion->fresh()->getAttributes());
         $this->assertSame($partidaAntes, $partida->fresh()->getAttributes());
         $this->assertSame($reservaAntes, $pieza->fresh()->getAttributes());
-        $this->assertSame(0, $producto->fresh()->existencias);
         $this->assertDatabaseCount('cotizaciones', 1);
         $this->assertDatabaseCount('partidas_cotizacion', 1);
     }

@@ -33,7 +33,7 @@ erDiagram
 | `creado_en` | fecha/hora | automática | Auditoría de creación. |
 | `actualizado_en` | fecha/hora | automática | Auditoría de actualización. |
 
-El modelo `Usuario` aplica el cast `hashed` a `contrasena`. Laravel genera un hash unidireccional antes de persistirla. El campo también está oculto al serializar usuarios. El seeder usa `Hash::make` y toma la contraseña de una variable de entorno.
+El modelo `Usuario` aplica el cast `hashed` a `contrasena`. Laravel genera un hash unidireccional antes de persistirla. El campo también está oculto al serializar usuarios. Las cuentas se crean mediante el flujo administrativo autorizado.
 
 ## Diccionario de las demás tablas
 
@@ -68,7 +68,7 @@ Organiza productos y servicios sin mezclar los datos particulares de cada tipo.
 
 ### Tabla `productos`
 
-Guarda artículos físicos, su precio, existencias y configuración de números de serie.
+Guarda la identidad de los artículos físicos y su configuración de números de serie. El catálogo no guarda existencias ni un precio fijo: la cantidad y el precio unitario se capturan en cada partida de la cotización.
 
 | Columna | Datos que guarda | Regla o relación |
 |---|---|---|
@@ -80,15 +80,13 @@ Guarda artículos físicos, su precio, existencias y configuración de números 
 | `marca` | Fabricante o marca. | Opcional. |
 | `modelo` | Modelo comercial o técnico. | Opcional. |
 | `unidad` | Unidad de manejo, por ejemplo pieza. | Obligatorio. |
-| `precio` | Precio unitario con IVA. | Decimal de 12 dígitos y 2 decimales. |
-| `existencias` | Cantidad disponible. | Entero sin negativos; inicia en 0. |
 | `requiere_numero_serie` | Define si las series se solicitan al vender. | Booleano; inicia en falso. |
 | `activo` | Permite usarlo en nuevas cotizaciones. | Booleano; inicia en verdadero. |
 | `creado_en`, `actualizado_en` | Fechas de auditoría. | Automáticas. |
 
 ### Tabla `servicios`
 
-Guarda conceptos de trabajo que no manejan existencias ni números de serie.
+Guarda conceptos de trabajo que no manejan existencias ni números de serie. El precio se define en cada cotización.
 
 | Columna | Datos que guarda | Regla o relación |
 |---|---|---|
@@ -98,9 +96,10 @@ Guarda conceptos de trabajo que no manejan existencias ni números de serie.
 | `descripcion` | Alcance o características. | Opcional. |
 | `codigo` | Código interno del servicio. | Único. |
 | `unidad` | Forma de cobro, por ejemplo servicio, hora o instalación. | Obligatorio. |
-| `precio` | Precio con IVA. | Decimal de 12 dígitos y 2 decimales. |
 | `activo` | Permite agregarlo a nuevas cotizaciones. | Booleano; inicia en verdadero. |
 | `creado_en`, `actualizado_en` | Fechas de auditoría. | Automáticas. |
+
+La migración `2026_12_09_000001_retirar_existencias_y_precios_del_catalogo` elimina `productos.precio`, `productos.existencias` y `servicios.precio`. Las partidas históricas de cotizaciones y ventas mantienen su cantidad y precio unitario; los números de serie y los registros previos de `movimientos_existencias` también se conservan. La aplicación ya no genera movimientos de existencias.
 
 ### Tabla `cotizaciones`
 
@@ -143,13 +142,13 @@ Guarda cada renglón de una cotización y conserva sus datos históricos aunque 
 
 ### Tabla `piezas_inventario`
 
-Guarda los números de serie de productos serializables y permite rastrearlos desde la reserva hasta la venta.
+Guarda los números de serie de productos serializables entregados en ventas. También conserva los estados de las piezas existentes de versiones anteriores, sin usarlos para controlar stock.
 
 | Columna | Datos que guarda | Regla o relación |
 |---|---|---|
 | `id` | Identificador de la pieza. | Llave primaria. |
 | `producto_id` | Producto al que pertenece. | Llave foránea a `productos.id`; impide borrar el producto relacionado. |
-| `cotizacion_id` | Cotización que reservó la pieza. | Llave foránea opcional a `cotizaciones.id`. |
+| `cotizacion_id` | Cotización asociada a una reserva histórica de serie, si existe. | Llave foránea opcional a `cotizaciones.id`. |
 | `partida_venta_id` | Partida en la que se entregó. | Llave foránea opcional a `partidas_venta.id`. |
 | `numero_serie` | Serie física del equipo o componente. | Única. |
 | `estado` | Disponible, reservada o entregada. | Inicia como `disponible`. |
@@ -224,13 +223,13 @@ Laravel crea y administra esta tabla para registrar qué migraciones ya se ejecu
 
 ## Plazos de cotización y entrega
 
-Las dos fechas están en la tabla `cotizaciones` porque pertenecen al ciclo de cada propuesta:
+Estas fechas están en la tabla `cotizaciones` porque pertenecen al ciclo de cada propuesta:
 
 | Columna | Cuándo se llena | Significado |
 |---|---|---|
 | `enviada_en` | Al enviar la cotización por primera vez | Inicio de la vigencia comercial. |
 | `vence_en` | Al enviar | Fin de los 15 días hábiles para responder. |
-| `aceptada_en` | Al aceptar | Momento de aceptación y reserva de existencias. |
+| `aceptada_en` | Al aceptar | Momento de aceptación; no crea una reserva de existencias. |
 | `entrega_limite_en` | Al aceptar | Fin de los 5 días hábiles para entregar productos o servicios. |
 
 Los días hábiles excluyen sábado y domingo. Los días festivos no se excluyen porque el proyecto todavía no administra un calendario oficial de feriados.
@@ -246,6 +245,6 @@ El comando `cotizaciones:recordar-vencimiento` calcula el siguiente día hábil,
 El programador ejecuta diariamente:
 
 - `08:00`: recordatorios de cotizaciones próximas a vencer.
-- `08:10`: vencimiento de cotizaciones y liberación de reservas vencidas.
+- `08:10`: vencimiento de cotizaciones pendientes y cancelación de cotizaciones aceptadas cuyo plazo de entrega terminó.
 
 Para producción debe existir un proceso que ejecute `php artisan schedule:run` cada minuto.

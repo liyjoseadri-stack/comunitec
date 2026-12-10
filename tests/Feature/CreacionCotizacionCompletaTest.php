@@ -58,7 +58,6 @@ class CreacionCotizacionCompletaTest extends TestCase
 
         $this->assertDatabaseCount('cotizaciones', 0);
         $this->assertDatabaseCount('partidas_cotizacion', 0);
-        $this->assertSame(5, $datos['producto']->fresh()->existencias);
     }
 
     public function test_la_ruta_heredada_no_puede_crear_encabezados_vacios(): void
@@ -83,6 +82,7 @@ class CreacionCotizacionCompletaTest extends TestCase
             ->assertSee('Borrador de cotización')
             ->assertSee('Buscar cliente por nombre o RFC')
             ->assertSee('Conceptos de la cotización')
+            ->assertDontSee('Captura la cantidad y el precio unitario para esta cotización.')
             ->assertSee('Subtotal sin IVA')
             ->assertSee('Guardar cotización')
             ->assertSee('data-creador-cotizacion', false);
@@ -97,6 +97,61 @@ class CreacionCotizacionCompletaTest extends TestCase
         $this->assertStringContainsString('class="captura-descripcion"', $script);
         $this->assertStringNotContainsString('captura-descuento', $script);
         $this->assertStringContainsString('porcentaje_descuento: 0', $script);
+        $this->assertStringContainsString('aria-label="Precio unitario"', $script);
+        $this->assertStringNotContainsString('Precio unitario de esta cotización', $script);
+        $this->assertStringNotContainsString('readonly', $script);
+    }
+
+    public function test_cotizar_requiere_un_precio_para_cada_concepto(): void
+    {
+        $datos = $this->catalogo();
+
+        $this->actingAs($datos['usuario'])->postJson('/api/cotizaciones', [
+            'cliente_id' => $datos['cliente']->id,
+            'items' => [
+                [
+                    'tipo' => 'producto',
+                    'producto_id' => $datos['producto']->id,
+                    'cantidad' => 1,
+                    'porcentaje_descuento' => 0,
+                ],
+                [
+                    'tipo' => 'servicio',
+                    'servicio_id' => $datos['servicio']->id,
+                    'cantidad' => 1,
+                    'porcentaje_descuento' => 0,
+                ],
+            ],
+        ])->assertUnprocessable()->assertJsonValidationErrors([
+            'items.0.precio_unitario', 'items.1.precio_unitario',
+        ]);
+
+        $this->assertDatabaseCount('cotizaciones', 0);
+        $this->assertDatabaseCount('partidas_cotizacion', 0);
+    }
+
+    public function test_cada_cotizacion_guarda_el_precio_en_su_partida_sin_modificar_el_catalogo(): void
+    {
+        $datos = $this->catalogo();
+        foreach ([1450, 2300] as $precio) {
+            $respuesta = $this->actingAs($datos['usuario'])->postJson('/api/cotizaciones', [
+                'cliente_id' => $datos['cliente']->id,
+                'items' => [[
+                    'tipo' => 'producto',
+                    'producto_id' => $datos['producto']->id,
+                    'cantidad' => 2,
+                    'precio_unitario' => $precio,
+                    'porcentaje_descuento' => 0,
+                ]],
+            ])->assertCreated();
+
+            $partida = Cotizacion::findOrFail($respuesta->json('cotizacion_id'))->partidas()->sole();
+            $this->assertSame(number_format($precio, 2, '.', ''), $partida->precio_unitario);
+            $this->assertSame('2.00', $partida->cantidad);
+            $this->assertSame(number_format($precio * 2, 2, '.', ''), $partida->subtotal);
+        }
+
+        $this->assertDatabaseCount('partidas_cotizacion', 2);
     }
 
     public function test_la_descripcion_del_catalogo_no_puede_sustituirse_desde_la_solicitud(): void
@@ -158,10 +213,10 @@ class CreacionCotizacionCompletaTest extends TestCase
         $this->assertSame('borrador', $cotizacion->estado);
         $this->assertSame('Entrega coordinada con sistemas.', $cotizacion->notas);
         $this->assertCount(2, $cotizacion->partidas);
-        $this->assertSame('900.00', $cotizacion->partidas[0]->precio_unitario);
+        $this->assertSame('1.00', $cotizacion->partidas[0]->precio_unitario);
         $this->assertSame('10.00', $cotizacion->partidas[0]->porcentaje_descuento);
-        $this->assertSame('1620.00', $cotizacion->partidas[0]->subtotal);
-        $this->assertSame('2120.00', $cotizacion->total);
+        $this->assertSame('1.80', $cotizacion->partidas[0]->subtotal);
+        $this->assertSame('2.80', $cotizacion->total);
         $respuesta->assertJsonPath('redireccion', route('cotizaciones.detalle', $cotizacion));
     }
 
@@ -192,8 +247,7 @@ class CreacionCotizacionCompletaTest extends TestCase
     {
         Mail::fake();
         $datos = $this->catalogo();
-        $datos['producto']->update(['precio' => 19.99, 'requiere_numero_serie' => false]);
-        $datos['servicio']->update(['precio' => 13.37]);
+        $datos['producto']->update(['requiere_numero_serie' => false]);
 
         $this->actingAs($datos['usuario'])->postJson('/api/cotizaciones', [
             'cliente_id' => $datos['cliente']->id,
@@ -226,16 +280,13 @@ class CreacionCotizacionCompletaTest extends TestCase
             ],
         ])->assertCreated();
         $cotizacion = Cotizacion::sole();
-        $this->assertSame('46.64', $cotizacion->total);
+        $this->assertSame('2.63', $cotizacion->total);
         $partidasOriginales = $cotizacion->partidas()->orderBy('id')->get()->map(fn ($partida): array => [
             'cantidad' => $partida->cantidad,
             'precio_unitario' => $partida->precio_unitario,
             'porcentaje_descuento' => $partida->porcentaje_descuento,
             'subtotal' => $partida->subtotal,
         ])->all();
-        $datos['producto']->update(['precio' => 500]);
-        $datos['servicio']->update(['precio' => 1000]);
-
         $this->post("/cotizaciones/{$cotizacion->id}/enviar", [
             'token_envio' => '33333333-3333-4333-8333-333333333333',
         ])
@@ -247,8 +298,7 @@ class CreacionCotizacionCompletaTest extends TestCase
         ])->assertRedirect()->assertSessionHasNoErrors();
 
         $this->assertSame('venta', $cotizacion->fresh()->estado);
-        $this->assertSame(2, $datos['producto']->fresh()->existencias);
-        $this->assertSame('46.64', Venta::sole()->total);
+        $this->assertSame('2.63', Venta::sole()->total);
         $this->assertDatabaseCount('partidas_venta', 3);
         $this->assertSame($partidasOriginales, Venta::sole()->partidas()->orderBy('id')->get()
             ->map(fn ($partida): array => [
@@ -275,15 +325,12 @@ class CreacionCotizacionCompletaTest extends TestCase
             'nombre' => 'Memoria RAM 16 GB DDR4',
             'codigo' => 'RAM-16-DDR4',
             'unidad' => 'pieza',
-            'precio' => 900,
-            'existencias' => 5,
         ]);
         $servicio = Servicio::create([
             'nombre' => 'Instalación de memoria',
             'codigo' => 'SER-INST-RAM',
             'descripcion' => 'Instalación y pruebas',
             'unidad' => 'servicio',
-            'precio' => 500,
             'activo' => true,
         ]);
 

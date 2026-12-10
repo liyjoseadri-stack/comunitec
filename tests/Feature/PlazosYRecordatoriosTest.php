@@ -274,7 +274,7 @@ class PlazosYRecordatoriosTest extends TestCase
 
         $this->get(route('panel'))
             ->assertOk()
-            ->assertSee('Productos con stock bajo');
+            ->assertDontSee('Productos con stock bajo');
     }
 
     private function crearCotizacion(string $estado, ?string $venceEn = null): array

@@ -8,7 +8,7 @@
             <div>
                 <p class="ceja-seccion">Catálogo de inventario</p>
                 <h2>Servicios <span class="contador-titulo">{{ $servicios->total() }}</span></h2>
-                <p>Administra conceptos, unidades y precios disponibles para cotizar.</p>
+                <p>Administra los servicios y sus unidades de cobro.</p>
             </div>
             <div class="grupo-acciones">
                 <x-boton :href="route('inventario.servicios.crear')">Registrar servicio</x-boton>
@@ -48,7 +48,6 @@
                         <th scope="col">Servicio</th>
                         <th scope="col">Categoría</th>
                         <th scope="col">Unidad</th>
-                        <th scope="col">Precio</th>
                         <th scope="col">Estado</th>
                         <th scope="col">Acciones</th>
                     </tr>
@@ -61,7 +60,6 @@
                             </th>
                             <td data-etiqueta="Categoría">{{ $servicio->categoria?->nombre }}</td>
                             <td data-etiqueta="Unidad">{{ $servicio->unidad }}</td>
-                            <td data-etiqueta="Precio"><strong>${{ number_format((float) $servicio->precio, 2) }}</strong></td>
                             <td data-etiqueta="Estado"><x-insignia-estado :estado="$servicio->activo ? 'activo' : 'inactivo'" /></td>
                             <td data-etiqueta="Acciones" class="acciones-tabla">
                                 <x-grupo-acciones-fila>
@@ -83,7 +81,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="tabla-estado-vacio">
+                            <td colspan="5" class="tabla-estado-vacio">
                                 <x-estado-vacio mensaje="No hay servicios con estos filtros.">
                                     <x-slot:acciones>
                                         <x-boton variante="contorno" :href="route('inventario.servicios.crear')">Registrar servicio</x-boton>

@@ -14,7 +14,7 @@ class ProductosInventarioTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_comercial_crea_producto_serializable_con_categoria_y_stock(): void
+    public function test_comercial_crea_producto_serializable_sin_precio_ni_existencias(): void
     {
         $usuario = Usuario::factory()->create(['rol' => Usuario::ROL_COMERCIAL]);
         $categoria = Categoria::create(['nombre' => 'Componentes']);
@@ -22,13 +22,30 @@ class ProductosInventarioTest extends TestCase
         $this->actingAs($usuario)->post('/inventario/productos', [
             'nombre' => 'Memoria RAM', 'codigo' => 'RAM-16',
             'categoria_id' => $categoria->id, 'descripcion' => 'DDR4 16 GB',
-            'unidad' => 'pieza', 'precio' => 850, 'existencias' => 5,
+            'unidad' => 'pieza',
             'requiere_numero_serie' => '1',
         ])->assertRedirect();
 
         $this->assertDatabaseHas('productos', [
-            'codigo' => 'RAM-16', 'existencias' => 5, 'requiere_numero_serie' => true,
+            'codigo' => 'RAM-16', 'requiere_numero_serie' => true,
         ]);
+    }
+
+    public function test_el_catalogo_ignora_el_precio_y_las_existencias_de_un_formulario_anterior(): void
+    {
+        $usuario = Usuario::factory()->create(['rol' => Usuario::ROL_COMERCIAL]);
+        $categoria = Categoria::create(['nombre' => 'Componentes']);
+
+        $this->actingAs($usuario)->post('/inventario/productos', [
+            'nombre' => 'Producto bajo cotización', 'codigo' => 'SIN-PRECIO',
+            'categoria_id' => $categoria->id, 'unidad' => 'pieza', 'precio' => 850, 'existencias' => 3,
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('productos', [
+            'codigo' => 'SIN-PRECIO',
+        ]);
+        $this->assertFalse(Schema::hasColumn('productos', 'precio'));
+        $this->assertFalse(Schema::hasColumn('productos', 'existencias'));
     }
 
     public function test_productos_tienen_pantallas_separadas_para_listar_crear_consultar_y_editar(): void
@@ -41,22 +58,32 @@ class ProductosInventarioTest extends TestCase
             ->get(route('inventario.productos.listado'))
             ->assertOk()
             ->assertSee(route('inventario.productos.crear'), false)
+            ->assertDontSee('>Stock</th>', false)
+            ->assertDontSee('>Precio</th>', false)
             ->assertDontSee('action="'.route('inventario.productos.guardar').'"', false);
 
         $this->get(route('inventario.productos.crear'))
             ->assertOk()
             ->assertSee('Registrar producto')
+            ->assertDontSee('name="existencias"', false)
+            ->assertDontSee('name="precio"', false)
             ->assertSee('action="'.route('inventario.productos.guardar').'"', false);
 
         $this->get(route('inventario.productos.detalle', $producto))
             ->assertOk()
             ->assertSee('Información del producto')
+            ->assertSee('Historial de series vendidas')
+            ->assertDontSee('Historial de ajustes de existencias')
+            ->assertDontSee('Precio de referencia')
             ->assertSee(route('inventario.productos.editar', $producto), false)
             ->assertDontSee('action="'.route('inventario.productos.actualizar', $producto).'"', false);
 
         $this->get(route('inventario.productos.editar', $producto))
             ->assertOk()
             ->assertSee('Editar producto')
+            ->assertDontSee('name="existencias"', false)
+            ->assertDontSee('name="motivo_existencias"', false)
+            ->assertDontSee('name="precio"', false)
             ->assertSee('action="'.route('inventario.productos.actualizar', $producto).'"', false);
     }
 
@@ -80,9 +107,6 @@ class ProductosInventarioTest extends TestCase
             'codigo' => 'RAM-DDR3',
             'categoria_id' => $categoria->id,
             'unidad' => 'pieza',
-            'precio' => 900,
-            'existencias' => 2,
-            'motivo_existencias' => 'Corrección de existencias del producto heredado.',
         ])->assertRedirect(route('inventario.productos.detalle', $producto));
 
         $this->assertDatabaseHas('productos', [
@@ -99,10 +123,11 @@ class ProductosInventarioTest extends TestCase
 
         $this->actingAs($usuario)->post('/inventario/servicios', [
             'nombre' => 'Instalación', 'codigo' => 'SER-01',
-            'categoria_id' => $categoria->id, 'unidad' => 'servicio', 'precio' => 1000,
-        ])->assertRedirect();
+            'categoria_id' => $categoria->id, 'unidad' => 'servicio',
+        ])->assertRedirect()->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('servicios', ['codigo' => 'SER-01']);
+        $this->assertFalse(Schema::hasColumn('servicios', 'precio'));
         $this->assertFalse(Schema::hasColumn('servicios', 'existencias'));
         $this->assertFalse(Schema::hasColumn('servicios', 'requiere_numero_serie'));
     }
@@ -126,9 +151,7 @@ class ProductosInventarioTest extends TestCase
 
         $this->actingAs($usuario)->put("/inventario/productos/{$producto->id}", [
             'nombre' => 'Laptop empresarial', 'codigo' => 'LAP-01',
-            'categoria_id' => $categoria->id, 'unidad' => 'pieza', 'precio' => 15000,
-            'existencias' => 4, 'requiere_numero_serie' => '1',
-            'motivo_existencias' => 'Actualización manual durante la edición del producto.',
+            'categoria_id' => $categoria->id, 'unidad' => 'pieza', 'requiere_numero_serie' => '1',
         ])->assertRedirect();
 
         $this->assertDatabaseHas('productos', ['id' => $producto->id, 'nombre' => 'Laptop empresarial']);
@@ -155,7 +178,6 @@ class ProductosInventarioTest extends TestCase
             'nombre' => 'Mantenimiento heredado',
             'codigo' => 'SER-HEREDADO',
             'unidad' => 'servicio',
-            'precio' => 1200,
         ]);
 
         $this->actingAs($usuario)
@@ -171,16 +193,15 @@ class ProductosInventarioTest extends TestCase
 
         $this->actingAs($usuario)->post('/inventario/productos', [
             'nombre' => 'Producto', 'codigo' => 'PRO-01',
-            'categoria_id' => $categoria->id, 'unidad' => 'pieza', 'precio' => 1, 'existencias' => 1,
+            'categoria_id' => $categoria->id, 'unidad' => 'pieza',
         ])->assertSessionHasErrors('categoria_id');
     }
 
     private function producto(Categoria $categoria, string $nombre, string $codigo, bool $activo): Producto
     {
         return Producto::create([
-            'categoria_id' => $categoria->id,  'nombre' => $nombre,
-            'codigo' => $codigo, 'unidad' => 'pieza', 'precio' => 1000,
-            'existencias' => 3, 'activo' => $activo,
+            'categoria_id' => $categoria->id, 'nombre' => $nombre,
+            'codigo' => $codigo, 'unidad' => 'pieza', 'activo' => $activo,
         ]);
     }
 }

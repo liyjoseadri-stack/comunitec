@@ -10,7 +10,7 @@
             <div>
                 <p class="ceja-seccion">{{ $producto->codigo }}</p>
                 <h2 id="titulo-editar-producto">Editar {{ $producto->nombre }}</h2>
-                <p>Actualiza los datos del catálogo y registra el motivo si ajustas existencias.</p>
+                <p>Actualiza los datos del catálogo. Las partidas existentes conservan sus datos históricos.</p>
             </div>
             <div class="grupo-acciones">
                 <x-boton variante="contorno" :href="route('inventario.productos.detalle', $producto)">Cancelar</x-boton>

@@ -17,14 +17,12 @@ class Servicio extends Model
         'descripcion',
         'codigo',
         'unidad',
-        'precio',
         'activo',
     ];
 
     protected function casts(): array
     {
         return [
-            'precio' => 'decimal:2',
             'activo' => 'boolean',
         ];
     }

@@ -216,7 +216,9 @@
                 <p class="captura-descripcion" hidden></p>
             </td>
             <td data-label="Cantidad"><input class="captura-cantidad" type="number" min="1" step="1" value="1" inputmode="numeric" aria-label="Cantidad"></td>
-            <td data-label="Precio unitario"><output class="captura-precio" aria-label="Precio unitario">$0.00</output></td>
+            <td data-label="Precio unitario">
+                <input id="precio-cotizacion-${idFila}" class="captura-precio" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="Precio unitario">
+            </td>
             <td data-label="Importe"><output class="captura-subtotal" aria-label="Importe del concepto">$0.00</output></td>
             <td data-label="Acciones"><button class="boton boton--contorno boton--compacto captura-eliminar" type="button" aria-label="Quitar concepto" title="Quitar concepto"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></td>
         `;
@@ -250,7 +252,7 @@
                 estado.busqueda.value = elemento.nombre;
                 estado.descripcion.textContent = elemento.descripcion || elemento.nombre;
                 estado.descripcion.hidden = !elemento.descripcion || elemento.descripcion.trim() === elemento.nombre.trim();
-                estado.precio.textContent = moneda.format(elemento.precio);
+                estado.precio.value = '';
                 estado.detalle.textContent = `${elemento.codigo} · ${elemento.categoria || 'Sin categoría'}`;
                 calcularTotales();
                 estado.cantidad.focus();
@@ -263,7 +265,7 @@
             estado.busqueda.value = '';
             estado.descripcion.textContent = '';
             estado.descripcion.hidden = true;
-            estado.precio.textContent = moneda.format(0);
+            estado.precio.value = '';
             estado.detalle.textContent = 'Escribe al menos 2 caracteres.';
             autocompletado.cerrar();
             calcularTotales();
@@ -274,10 +276,11 @@
             estado.descripcion.textContent = '';
             estado.descripcion.hidden = true;
             estado.detalle.textContent = 'Escribe al menos 2 caracteres.';
-            estado.precio.textContent = moneda.format(0);
+            estado.precio.value = '';
             calcularTotales();
         });
         estado.cantidad.addEventListener('input', calcularTotales);
+        estado.precio.addEventListener('input', calcularTotales);
         estado.cantidad.addEventListener('keydown', (evento) => {
             if (evento.key === 'Enter') {
                 evento.preventDefault();
@@ -300,12 +303,12 @@
 
     function importeFila(estado) {
         const cantidad = Math.max(Number(estado.cantidad.value) || 0, 0);
-        const precio = Math.max(precioCatalogo(estado), 0);
+        const precio = Math.max(precioCotizado(estado), 0);
         return cantidad * precio;
     }
 
-    function precioCatalogo(estado) {
-        return Number(estado.elemento?.precio) || 0;
+    function precioCotizado(estado) {
+        return Number(estado.precio.value) || 0;
     }
 
     const etiquetasComponentesModal = {
@@ -336,6 +339,7 @@
             producto_id: Number(componente.producto_id),
             tipo: componente.tipo_componente_pc || componente.tipo,
             cantidad: Number(componente.cantidad) || 1,
+            precio_unitario: Number(componente.precio_unitario) || 0,
         }));
     }
 
@@ -345,8 +349,7 @@
 
     function totalComponentesModal(componentes) {
         return componentes.reduce((total, componente) => {
-            const producto = productoComponenteModal(componente);
-            return total + (producto?.precio || 0) * (Number(componente.cantidad) || 0);
+            return total + (Number(componente.precio_unitario) || 0) * (Number(componente.cantidad) || 0);
         }, 0);
     }
 
@@ -375,7 +378,7 @@
                     <summary>Ver componentes</summary>
                     <ul data-pc-componentes></ul>
                 </details>
-                ${estado.esPlantilla ? '' : '<button class="boton boton--contorno boton--compacto" type="button" data-editar-pc>Editar PC</button>'}
+                <button class="boton boton--contorno boton--compacto" type="button" data-editar-pc>${estado.esPlantilla ? 'Editar precios' : 'Editar PC'}</button>
             </td>
             <td data-label="Cantidad"><input data-pc-cantidad-fila type="number" min="1" max="100" step="1" inputmode="numeric" aria-label="Cantidad de equipos"></td>
             <td data-label="Precio unitario"><output class="captura-precio" data-pc-precio aria-label="Precio por equipo"></output></td>
@@ -436,7 +439,7 @@
         return estado;
     }
 
-    function crearFilaEditorPcModal(tipo, componente = {}, puedeQuitar = false) {
+    function crearFilaEditorPcModal(tipo, componente = {}, puedeQuitar = false, bloqueado = false) {
         const fila = document.createElement('div');
         fila.className = 'pc-configuracion__fila';
         fila.dataset.editorComponente = 'true';
@@ -444,6 +447,7 @@
             <input type="hidden" value="${tipo}" data-pc-tipo>
             <select aria-label="Producto de ${etiquetasComponentesModal[tipo]}" data-pc-producto></select>
             <input type="number" min="1" step="1" value="${componente.cantidad || 1}" aria-label="Cantidad de ${etiquetasComponentesModal[tipo]}" data-pc-cantidad>
+            <input type="number" min="0.01" step="0.01" value="${componente.precio_unitario || ''}" placeholder="Precio" inputmode="decimal" aria-label="Precio de ${etiquetasComponentesModal[tipo]}" data-pc-precio>
             ${puedeQuitar ? '<button type="button" class="boton boton--peligro boton--compacto" data-eliminar-componente-pc>Quitar</button>' : ''}`;
         const producto = fila.querySelector('[data-pc-producto]');
         producto.append(new Option('Selecciona un producto', ''));
@@ -451,8 +455,16 @@
             .filter((elemento) => elemento.tipo === 'producto' && elemento.tipo_componente_pc === tipo)
             .forEach((elemento) => producto.append(new Option(`${elemento.nombre} (${elemento.codigo})`, elemento.id)));
         producto.value = componente.producto_id || '';
-        producto.addEventListener('change', actualizarTotalEditorPcModal);
-        fila.querySelector('[data-pc-cantidad]').addEventListener('input', actualizarTotalEditorPcModal);
+        const precio = fila.querySelector('[data-pc-precio]');
+        precio.addEventListener('input', actualizarTotalEditorPcModal);
+        producto.addEventListener('change', () => {
+            precio.value = '';
+            actualizarTotalEditorPcModal();
+        });
+        const cantidad = fila.querySelector('[data-pc-cantidad]');
+        producto.disabled = bloqueado;
+        cantidad.readOnly = bloqueado;
+        cantidad.addEventListener('input', actualizarTotalEditorPcModal);
         fila.querySelector('[data-eliminar-componente-pc]')?.addEventListener('click', () => {
             fila.remove();
             actualizarTotalEditorPcModal();
@@ -481,6 +493,7 @@
     }
 
     function renderizarEditorPcModal(configuracion = {}) {
+        const plantilla = Boolean(configuracion.plantilla_id);
         editorPc.replaceChildren();
         editorPc.innerHTML = `
             <div class="rejilla-formulario">
@@ -491,9 +504,13 @@
             <div class="alerta alerta--peligro" role="alert" data-editor-errores hidden></div>
             <div class="pc-configuracion__componentes" data-editor-componentes></div>
             <p class="pc-configuracion__total">Total estimado: <strong data-editor-total>$0.00</strong></p>`;
-        editorPc.querySelector('[data-editor-nombre]').value = configuracion.nombre || 'PC personalizada';
+        const nombre = editorPc.querySelector('[data-editor-nombre]');
+        nombre.value = configuracion.nombre || 'PC personalizada';
+        nombre.readOnly = plantilla;
         editorPc.querySelector('[data-editor-cantidad]').value = Math.max(Number(configuracion.cantidad) || 1, 1);
-        editorPc.querySelector('[data-editor-descripcion]').value = configuracion.descripcion || '';
+        const descripcion = editorPc.querySelector('[data-editor-descripcion]');
+        descripcion.value = configuracion.descripcion || '';
+        descripcion.readOnly = plantilla;
 
         const componentes = normalizarComponentesModal(configuracion.componentes);
         const porTipo = componentes.reduce((grupos, componente) => {
@@ -503,6 +520,13 @@
             return grupos;
         }, new Map());
         const contenedor = editorPc.querySelector('[data-editor-componentes]');
+        if (plantilla) {
+            for (const componente of componentes) {
+                contenedor.append(crearFilaEditorPcModal(componente.tipo, componente, false, true));
+            }
+            actualizarTotalEditorPcModal();
+            return;
+        }
         componentesBaseModal.forEach((tipo) => crearApartadoEditorPcModal(
             contenedor,
             tipo,
@@ -540,6 +564,7 @@
                 producto_id: Number(fila.querySelector('[data-pc-producto]').value),
                 tipo: fila.querySelector('[data-pc-tipo]').value,
                 cantidad: Number(fila.querySelector('[data-pc-cantidad]').value),
+                precio_unitario: Number(fila.querySelector('[data-pc-precio]').value),
             }))
             .filter((componente) => componente.producto_id);
     }
@@ -618,7 +643,7 @@
 
     function abrirPlantillasPcModal() {
         dialogoTitulo.textContent = 'Agregar PC de plantilla';
-        dialogoInstruccion.textContent = 'Elige una configuración guardada para agregarla a la cotización.';
+        dialogoInstruccion.textContent = 'Elige una configuración guardada para capturar los precios de esta cotización.';
         dialogoOpciones.hidden = true;
         botonVolverOpciones.hidden = false;
         dialogoPlantillas.hidden = false;
@@ -638,21 +663,27 @@
             const boton = document.createElement('button');
             boton.type = 'button';
             boton.className = 'boton boton--secundario';
-            boton.textContent = 'Agregar esta PC';
+            boton.textContent = 'Definir precios';
+            const noDisponible = plantilla.componentes.length === 0 || plantilla.componentes.some((componente) =>
+                productoComponenteModal(componente)?.tipo_componente_pc !== componente.tipo);
+            boton.disabled = noDisponible;
+            const aviso = document.createElement('p');
+            aviso.className = 'texto-ayuda';
+            aviso.textContent = 'La plantilla necesita actualizarse: hay componentes sin un producto activo en el apartado adecuado.';
+            aviso.hidden = !noDisponible;
             boton.addEventListener('click', () => {
                 const cantidad = Number(cantidadControl.value);
                 if (!cantidadPcValida(cantidad)) {
                     cantidadControl.reportValidity();
                     return;
                 }
-                crearPc({
+                abrirEditorPcModal(null, boton, {
                     nombre: plantilla.nombre,
                     descripcion: plantilla.descripcion,
                     plantilla_id: plantilla.id,
                     cantidad,
                     componentes: plantilla.componentes,
                 });
-                cerrarDialogoPcModal();
             });
             const cantidadEtiqueta = document.createElement('label');
             cantidadEtiqueta.textContent = 'Cantidad de equipos';
@@ -665,23 +696,27 @@
             cantidadControl.value = '1';
             cantidadControl.className = 'control-cantidad-pc';
             cantidadEtiqueta.append(cantidadControl);
-            tarjeta.append(nombre, descripcion, componentes, cantidadEtiqueta, boton);
+            cantidadControl.disabled = noDisponible;
+            tarjeta.append(nombre, descripcion, componentes, aviso, cantidadEtiqueta, boton);
             opcionesPlantillas.append(tarjeta);
         });
         botonVolverOpciones.focus();
     }
 
-    function abrirEditorPcModal(estado = null, invocador = botonAbrirPersonalizar) {
-        editorActivo = {estado};
-        dialogoTitulo.textContent = estado ? 'Editar PC personalizada' : 'Personalizar PC';
-        dialogoInstruccion.textContent = 'Selecciona los componentes que formarán parte de esta PC.';
+    function abrirEditorPcModal(estado = null, invocador = botonAbrirPersonalizar, configuracion = estado || {}) {
+        const plantillaId = configuracion.plantilla_id || configuracion.plantillaId || null;
+        editorActivo = {estado, plantillaId};
+        dialogoTitulo.textContent = plantillaId ? 'Precios de la PC armada' : (estado ? 'Editar PC personalizada' : 'Personalizar PC');
+        dialogoInstruccion.textContent = plantillaId
+            ? 'Captura el precio unitario de cada componente para esta cotización.'
+            : 'Selecciona los componentes y captura sus precios para esta cotización.';
         dialogoOpciones.hidden = true;
         botonVolverOpciones.hidden = Boolean(estado);
         dialogoPlantillas.hidden = true;
         dialogoEditor.hidden = false;
-        renderizarEditorPcModal(estado || {});
+        renderizarEditorPcModal({...configuracion, plantilla_id: plantillaId});
         abrirDialogoPcModal(invocador);
-        editorPc.querySelector('[data-editor-nombre]')?.focus();
+        editorPc.querySelector(plantillaId ? '[data-pc-precio]' : '[data-editor-nombre]')?.focus();
     }
 
     function guardarEditorPcModal() {
@@ -703,12 +738,17 @@
             if (!Number.isInteger(componente.cantidad) || componente.cantidad <= 0) {
                 errores.push(`La cantidad del componente ${indice + 1} debe ser un entero positivo.`);
             }
+            if (!Number.isFinite(componente.precio_unitario) || componente.precio_unitario <= 0) {
+                errores.push(`Define el precio del componente ${indice + 1} para esta cotización.`);
+            }
         });
         mostrarErrorEditorPcModal(errores);
         if (errores.length > 0) {
             return;
         }
-        crearPc({nombre, descripcion, cantidad, componentes}, editorActivo.estado);
+        const {estado, plantillaId} = editorActivo;
+        const pc = crearPc({nombre, descripcion, cantidad, componentes, plantilla_id: plantillaId}, estado);
+        invocadorDialogo = pc.fila.querySelector('[data-editar-pc]');
         cerrarDialogoPcModal();
     }
 
@@ -758,7 +798,7 @@
             } else if (!Number.isInteger(Number(fila.cantidad.value))) {
                 errores.push(`La cantidad de la fila ${numeroFila} debe ser un número entero.`);
             }
-            if (precioCatalogo(fila) <= 0) {
+            if (precioCotizado(fila) <= 0) {
                 errores.push(`El precio de la fila ${numeroFila} debe ser mayor que cero.`);
             }
         });
@@ -775,6 +815,9 @@
             pc.componentes.forEach((componente, indiceComponente) => {
                 if (!Number.isInteger(Number(componente.cantidad)) || Number(componente.cantidad) <= 0) {
                     errores.push(`La cantidad del componente seleccionado ${indiceComponente + 1} de la PC ${indicePc + 1} debe ser un entero positivo.`);
+                }
+                if (!Number.isFinite(Number(componente.precio_unitario)) || Number(componente.precio_unitario) <= 0) {
+                    errores.push(`Define el precio del componente ${indiceComponente + 1} de la PC ${indicePc + 1}.`);
                 }
             });
         });
@@ -813,7 +856,7 @@
                 servicio_id: fila.tipo.value === 'servicio' ? fila.elemento?.id : null,
                 descripcion: fila.descripcion.textContent.trim(),
                 cantidad: Number(fila.cantidad.value),
-                precio_unitario: precioCatalogo(fila),
+                precio_unitario: precioCotizado(fila),
                 porcentaje_descuento: 0,
             })),
             pc_armadas: pcs.map((pc) => ({
@@ -825,6 +868,7 @@
                     producto_id: Number(componente.producto_id),
                     tipo_componente_pc: componente.tipo,
                     cantidad: Number(componente.cantidad),
+                    precio_unitario: Number(componente.precio_unitario),
                 })),
             })),
         };

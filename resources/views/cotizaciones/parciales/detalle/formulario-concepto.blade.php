@@ -18,7 +18,7 @@
                                 <option value="">Selecciona un producto</option>
                                 @foreach ($productos as $producto)
                                     <option value="{{ $producto->id }}" @selected($abrirCaptura && old('producto_id') == $producto->id)>
-                                        {{ $producto->codigo }} · {{ $producto->nombre }} · {{ $producto->categoria?->nombre ?? 'Sin categoría' }} · ${{ number_format((float) $producto->precio, 2) }}
+                                        {{ $producto->codigo }} · {{ $producto->nombre }} · {{ $producto->categoria?->nombre ?? 'Sin categoría' }}
                                     </option>
                                 @endforeach
                             </select>
@@ -29,7 +29,7 @@
                                 <option value="">Selecciona un servicio</option>
                                 @foreach ($servicios as $servicio)
                                     <option value="{{ $servicio->id }}" @selected($abrirCaptura && old('servicio_id') == $servicio->id)>
-                                        {{ $servicio->codigo }} · {{ $servicio->nombre }} · {{ $servicio->categoria?->nombre ?? 'Sin categoría' }} · ${{ number_format((float) $servicio->precio, 2) }}
+                                        {{ $servicio->codigo }} · {{ $servicio->nombre }} · {{ $servicio->categoria?->nombre ?? 'Sin categoría' }}
                                     </option>
                                 @endforeach
                             </select>
@@ -42,9 +42,9 @@
                             <label for="cantidad-partida">Cantidad</label>
                             <input id="cantidad-partida" name="cantidad" type="number" value="{{ $abrirCaptura ? old('cantidad') : 1 }}" step="1" min="1" inputmode="numeric" data-entero required>
                         </div>
-                        <div class="campo-formulario" data-catalogo-tipo="otro" @if ($tipoInicial !== 'otro') hidden @endif>
-                            <label for="precio-partida">Precio unitario con IVA</label>
-                            <input id="precio-partida" name="precio_unitario" type="number" step="0.01" min="0" value="{{ old('precio_unitario') }}" required @disabled($tipoInicial !== 'otro')>
+                        <div class="campo-formulario">
+                            <label for="precio-partida">Precio unitario</label>
+                            <input id="precio-partida" name="precio_unitario" type="number" step="0.01" min="0.01" value="{{ old('precio_unitario') }}" required>
                         </div>
                         <input type="hidden" name="porcentaje_descuento" value="0">
                         <div class="acciones-formulario">

@@ -123,8 +123,8 @@ class AccesibilidadLayoutTest extends TestCase
             'direccion' => 'Domicilio de prueba', 'codigo_postal' => '29000',
         ]);
         $categoria = Categoria::create(['nombre' => 'Categoría de prueba']);
-        $producto = Producto::create(['nombre' => 'Equipo', 'codigo' => 'ACC-01', 'unidad' => 'pieza', 'precio' => 100, 'existencias' => 10]);
-        $servicio = Servicio::create(['nombre' => 'Instalación', 'codigo' => 'ACC-02', 'unidad' => 'hora', 'precio' => 100]);
+        $producto = Producto::create(['nombre' => 'Equipo', 'codigo' => 'ACC-01', 'unidad' => 'pieza']);
+        $servicio = Servicio::create(['nombre' => 'Instalación', 'codigo' => 'ACC-02', 'unidad' => 'hora']);
         $cotizacion = Cotizacion::create([
             'folio' => 'COT-ACC', 'cliente_id' => $cliente->id, 'usuario_id' => $usuario->id,
             'estado' => Cotizacion::ESTADO_ACEPTADA, 'porcentaje_descuento' => 0, 'total' => 100,

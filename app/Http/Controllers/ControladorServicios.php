@@ -101,7 +101,6 @@ class ControladorServicios extends Controller
                 }
             })],
             'unidad' => ['required', 'string', 'max:50'],
-            'precio' => ['required', 'numeric', 'min:0'],
         ]);
     }
 }

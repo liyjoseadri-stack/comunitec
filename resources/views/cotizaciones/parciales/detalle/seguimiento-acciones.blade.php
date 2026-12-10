@@ -90,11 +90,11 @@
                 <summary class="boton boton--contorno">Más acciones<x-icono nombre="chevron-derecha" /></summary>
                 <div class="grupo-acciones acciones-cotizacion">
                     <form class="formulario-administrativo" method="post" action="{{ route('cotizaciones.cancelar', $cotizacion) }}"
-                        data-confirmar data-confirmar-titulo="Cancelar y liberar reservas"
-                        data-confirmar-mensaje="La cotización {{ $cotizacion->folio }} quedará cancelada y se liberarán sus reservas de inventario. No podrá convertirse en venta."
-                        data-confirmar-etiqueta="Cancelar y liberar reservas">
+                        data-confirmar data-confirmar-titulo="Cancelar cotización"
+                        data-confirmar-mensaje="La cotización {{ $cotizacion->folio }} quedará cancelada. No podrá convertirse en venta."
+                        data-confirmar-etiqueta="Cancelar cotización">
                         @csrf
-                        <x-boton variante="peligro" tipo="submit">Cancelar y liberar piezas</x-boton>
+                        <x-boton variante="peligro" tipo="submit">Cancelar cotización</x-boton>
                     </form>
                 </div>
             </details>

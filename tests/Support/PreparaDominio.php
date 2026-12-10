@@ -43,10 +43,9 @@ trait PreparaDominio
         ]);
         $producto = Producto::create([
             'nombre' => 'Equipo', 'codigo' => 'DOM-PROD', 'unidad' => 'pieza',
-            'precio' => 100, 'existencias' => 5,
         ]);
         $servicio = Servicio::create([
-            'nombre' => 'Instalación', 'codigo' => 'DOM-SERV', 'unidad' => 'hora', 'precio' => 100,
+            'nombre' => 'Instalación', 'codigo' => 'DOM-SERV', 'unidad' => 'hora',
         ]);
         $venta = Venta::create([
             'folio' => 'VEN-DOMINIO', 'cotizacion_id' => $cotizacion->id,

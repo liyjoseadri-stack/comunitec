@@ -22,7 +22,7 @@ class DatabaseSeeder extends Seeder
             Usuario::query()->updateOrCreate(
                 ['correo' => $correo],
                 [
-                    'nombre' => env('USUARIO_ADMIN_NOMBRE', 'Administrador Comunitec'),
+                    'nombre' => env('USUARIO_ADMIN_NOMBRE', 'Administrador'),
                     'contrasena' => Hash::make($contrasena),
                     'rol' => Usuario::ROL_ADMINISTRADOR,
                     'activo' => true,

@@ -36,13 +36,19 @@ test('la captura se adapta al espacio del bloque, no al ancho total de la pantal
     assert.ok(contenedor && adaptacion);
 });
 
-test('el importe usa el precio del catálogo y no interpreta el texto localizado', () => {
+test('el importe usa el precio editable de la cotización y no interpreta el texto localizado', () => {
     const calculo = captura.match(/    function importeFila\([\s\S]*?(?=\n    const etiquetasComponentesModal)/)?.[0];
     assert.ok(calculo, 'debe existir el cálculo monetario de la partida');
     const importeFila = runInNewContext(calculo + '\nimporteFila');
     assert.equal(importeFila({
         cantidad: { value: '2' },
-        precio: { value: '$16,750.00' },
-        elemento: { precio: '16750.00' },
+        precio: { value: '16750.00' },
+        elemento: { precio: '1.00' },
     }), 33500);
+});
+
+test('una plantilla abre el editor para cotizar sus componentes en vez de añadirla con precio de catálogo', () => {
+    assert.match(captura, /'Definir precios'[\s\S]*?abrirEditorPcModal\(null, boton, \{/);
+    assert.match(captura, /estado\.esPlantilla \? 'Editar precios' : 'Editar PC'/);
+    assert.doesNotMatch(captura, /elemento\.precio(?!\w)/);
 });

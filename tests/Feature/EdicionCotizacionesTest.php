@@ -9,7 +9,7 @@ use App\Models\PiezaInventario;
 use App\Models\Producto;
 use App\Models\Servicio;
 use App\Models\Usuario;
-use App\Services\ServicioInventarioCotizacion;
+use App\Services\ServicioEstadoCotizacion;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -54,7 +54,7 @@ class EdicionCotizacionesTest extends TestCase
                     'nombre' => 'Servicio de prueba',
                     'codigo' => 'SER-EDICION',
                     'unidad' => 'servicio',
-                    'precio' => 500,
+
                 ]);
                 $entrada['tipo'] = 'servicio';
                 $entrada['servicio_id'] = $servicio->id;
@@ -69,7 +69,6 @@ class EdicionCotizacionesTest extends TestCase
         $this->assertSame($partidaAntes, $partida->fresh()->getAttributes());
         $this->assertSame($reservaAntes, $pieza->fresh()->getAttributes());
         $this->assertDatabaseCount('partidas_cotizacion', 1);
-        $this->assertSame(0, $partida->articulo->fresh()->existencias);
     }
 
     public function test_editar_una_aceptada_libera_reservas_y_exige_nueva_aceptacion(): void
@@ -87,7 +86,6 @@ class EdicionCotizacionesTest extends TestCase
         $this->assertSame('pendiente', $cotizacion->fresh()->estado);
         $this->assertNull($cotizacion->fresh()->aceptada_en);
         $this->assertSame('950.00', $cotizacion->fresh()->total);
-        $this->assertSame(1, $partida->articulo->fresh()->existencias);
         $this->assertDatabaseHas('partidas_cotizacion', [
             'id' => $partida->id,
             'descripcion' => 'Monitor',
@@ -137,7 +135,6 @@ class EdicionCotizacionesTest extends TestCase
         $this->assertSame('pendiente', $cotizacion->fresh()->estado);
         $this->assertSame('Compras', $cotizacion->fresh()->area_solicitante);
         $this->assertNull($cotizacion->fresh()->aceptada_en);
-        $this->assertSame(1, $partida->articulo->fresh()->existencias);
     }
 
     public function test_descuento_fuera_del_rango_conserva_las_reservas(): void
@@ -209,7 +206,7 @@ class EdicionCotizacionesTest extends TestCase
         $this->assertSame('0.00', Cotizacion::latest('id')->first()->porcentaje_descuento);
     }
 
-    public function test_la_advertencia_suma_partidas_del_mismo_producto(): void
+    public function test_el_detalle_muestra_partidas_repetidas_sin_advertencias_de_existencias(): void
     {
         [$cotizacion, $partida, $pieza] = $this->preparar('borrador');
         $pieza->update([
@@ -225,10 +222,11 @@ class EdicionCotizacionesTest extends TestCase
             'subtotal' => 500,
         ]);
         $this->get("/cotizaciones/{$cotizacion->id}")->assertOk()
-            ->assertSee('Monitor: se cotizaron 2 piezas y hay 1 disponibles.');
+            ->assertSee('Monitor')
+            ->assertDontSee('Advertencia de inventario');
     }
 
-    public function test_faltantes_en_partidas_repetidas_no_dejan_reservas_parciales(): void
+    public function test_aceptar_partidas_repetidas_no_asigna_series(): void
     {
         [$cotizacion, $partida, $pieza] = $this->preparar('pendiente');
         $pieza->update([
@@ -244,8 +242,8 @@ class EdicionCotizacionesTest extends TestCase
             'subtotal' => 500,
         ]);
         $cotizacion->update(['total' => 950]);
-        $this->post("/cotizaciones/{$cotizacion->id}/aceptar")->assertSessionHas('error');
-        $this->assertSame('pendiente', $cotizacion->fresh()->estado);
+        $this->post("/cotizaciones/{$cotizacion->id}/aceptar")->assertSessionHas('success');
+        $this->assertSame('aceptada', $cotizacion->fresh()->estado);
         $this->assertSame('disponible', $pieza->fresh()->estado);
         $this->assertNull($pieza->fresh()->cotizacion_id);
     }
@@ -274,7 +272,7 @@ class EdicionCotizacionesTest extends TestCase
             'estado' => 'disponible',
         ]);
         try {
-            app(ServicioInventarioCotizacion::class)->reservar($cotizacion);
+            app(ServicioEstadoCotizacion::class)->aceptar($cotizacion);
             $this->fail('La segunda reserva debió bloquearse.');
         } catch (ValidationException $excepcion) {
             $this->assertArrayHasKey('cotizacion', $excepcion->errors());
@@ -288,7 +286,7 @@ class EdicionCotizacionesTest extends TestCase
         $cotizacion->update(['vence_en' => now()->subMinute()]);
         Cotizacion::whereKey($cotizacion->id)->update(['vence_en' => now()->addDays(5)]);
 
-        $liberada = app(ServicioInventarioCotizacion::class)->liberar($cotizacion, soloSiVencida: true);
+        $liberada = app(ServicioEstadoCotizacion::class)->cancelarAceptada($cotizacion, soloSiVencida: true);
 
         $this->assertFalse($liberada);
         $this->assertSame('aceptada', $cotizacion->fresh()->estado);
@@ -300,7 +298,7 @@ class EdicionCotizacionesTest extends TestCase
         [$cotizacion, , $pieza] = $this->preparar('aceptada');
         Cotizacion::whereKey($cotizacion->id)->update(['estado' => 'pendiente']);
 
-        $liberada = app(ServicioInventarioCotizacion::class)->liberar($cotizacion, soloSiVencida: true);
+        $liberada = app(ServicioEstadoCotizacion::class)->cancelarAceptada($cotizacion, soloSiVencida: true);
 
         $this->assertFalse($liberada);
         $this->assertSame('pendiente', $cotizacion->fresh()->estado);
@@ -323,16 +321,14 @@ class EdicionCotizacionesTest extends TestCase
             ->assertDontSee('Descuento global (%)');
     }
 
-    public function test_cancelar_relee_el_estado_y_libera_una_aceptacion_reciente(): void
+    public function test_cancelar_relee_el_estado_de_una_aceptacion_reciente(): void
     {
-        [$cotizacion, , $pieza] = $this->preparar('pendiente');
+        [$cotizacion] = $this->preparar('pendiente');
         Cotizacion::whereKey($cotizacion->id)->update(['estado' => 'aceptada']);
-        $pieza->articulo()->decrement('existencias');
 
         app(ControladorCotizaciones::class)->cancelar($cotizacion);
 
         $this->assertSame('cancelada', $cotizacion->fresh()->estado);
-        $this->assertSame(1, $pieza->articulo->fresh()->existencias);
     }
 
     public function test_rechazar_no_sobrescribe_una_aceptacion_reciente(): void
@@ -386,10 +382,9 @@ class EdicionCotizacionesTest extends TestCase
         $this->assertSame('reservada', $pieza->fresh()->estado);
     }
 
-    public function test_editar_una_partida_conserva_el_precio_cotizado_aunque_cambie_el_catalogo(): void
+    public function test_editar_una_partida_conserva_el_precio_cotizado_si_no_se_envia_un_nuevo_importe(): void
     {
         [$cotizacion, $partida, $pieza] = $this->preparar('borrador');
-        Producto::whereKey($pieza->producto_id)->update(['precio' => 900]);
 
         $this->put("/cotizaciones/{$cotizacion->id}/partidas/{$partida->id}", [
 
@@ -406,6 +401,25 @@ class EdicionCotizacionesTest extends TestCase
             'subtotal' => 1000,
         ]);
         $this->assertSame('950.00', $cotizacion->fresh()->total);
+    }
+
+    public function test_se_puede_editar_una_partida_historica_sin_costo(): void
+    {
+        [$cotizacion, $partida, $pieza] = $this->preparar('borrador');
+        $partida->update(['precio_unitario' => 0, 'subtotal' => 0]);
+
+        $this->get("/cotizaciones/{$cotizacion->id}")
+            ->assertOk()
+            ->assertSee('min="0"', false);
+
+        $this->put("/cotizaciones/{$cotizacion->id}/partidas/{$partida->id}", [
+            'producto_id' => $pieza->producto_id,
+            'cantidad' => 2,
+            'precio_unitario' => 0,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('2.00', $partida->fresh()->cantidad);
+        $this->assertSame('0.00', $partida->fresh()->precio_unitario);
     }
 
     public function test_desactivar_el_articulo_no_bloquea_la_edicion_de_su_partida_historica(): void
@@ -460,8 +474,7 @@ class EdicionCotizacionesTest extends TestCase
             'nombre' => 'Monitor',
             'codigo' => 'MON-EDITAR',
             'unidad' => 'pieza',
-            'precio' => 500,
-            'existencias' => $estado === 'aceptada' ? 0 : 1,
+
         ]);
         $cotizacion = Cotizacion::create([
             'folio' => 'COT-EDITAR',

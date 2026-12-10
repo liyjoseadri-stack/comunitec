@@ -23,25 +23,14 @@ class PanelOperativoTest extends TestCase
 
         foreach (range(1, 7) as $indice) {
             $this->crearCotizacion($cliente, $administrador, "ENTREGA-{$indice}", 'aceptada', '2026-10-19 12:00:00');
-            Producto::create([
-                'nombre' => "Producto bajo {$indice}",
-                'codigo' => "BAJO-{$indice}",
-                'unidad' => 'pieza',
-                'precio' => 100,
-                'existencias' => $indice === 1 ? 0 : min($indice, 5),
-                'requiere_numero_serie' => false,
-                'activo' => true,
-            ]);
         }
 
         $this->crearCotizacion($cliente, $administrador, 'OTRO-DIA', 'aceptada', '2026-10-20 12:00:00');
         $this->crearCotizacion($cliente, $administrador, 'NO-ACEPTADA', 'pendiente', '2026-10-19 12:00:00');
         Producto::create([
-            'nombre' => 'Producto suficiente',
-            'codigo' => 'SUFICIENTE',
+            'nombre' => 'Producto del catálogo',
+            'codigo' => 'PRODUCTO-LEGADO',
             'unidad' => 'pieza',
-            'precio' => 100,
-            'existencias' => 6,
             'requiere_numero_serie' => false,
             'activo' => true,
         ]);
@@ -51,17 +40,14 @@ class PanelOperativoTest extends TestCase
         $respuesta->assertOk()
             ->assertViewHas('totalEntregasPorVencer', 7)
             ->assertViewHas('entregasPorVencer', fn ($entregas): bool => $entregas->count() === 5)
-            ->assertViewHas('totalProductosStockBajo', 7)
-            ->assertViewHas('productosStockBajo', fn ($productos): bool => $productos->count() === 5)
+            ->assertViewMissing('totalProductosStockBajo')
+            ->assertViewMissing('productosStockBajo')
             ->assertSee('Mostrando 5 de 7')
-            ->assertSee('Agotado')
-            ->assertSee('Crítico')
-            ->assertSee('Bajo')
             ->assertSee(route('cotizaciones.listado', ['estado' => Cotizacion::ESTADO_ACEPTADA]), false)
-            ->assertSee(route('inventario.productos.listado'), false)
+            ->assertDontSee('Productos con stock bajo')
             ->assertDontSee('OTRO-DIA')
             ->assertDontSee('NO-ACEPTADA')
-            ->assertDontSee('Producto suficiente');
+            ->assertDontSee('Producto del catálogo');
     }
 
     public function test_el_panel_muestra_el_siguiente_dia_habil_durante_el_fin_de_semana(): void
@@ -86,7 +72,7 @@ class PanelOperativoTest extends TestCase
 
             $respuesta->assertOk()
                 ->assertViewHas('totalEntregasPorVencer', 0)
-                ->assertViewHas('totalProductosStockBajo', 0)
+                ->assertViewMissing('totalProductosStockBajo')
                 ->assertDontSee('Entregas del siguiente día hábil')
                 ->assertDontSee('Productos con stock bajo')
                 ->assertSee(route('cotizaciones.listado'), false)

@@ -10,7 +10,7 @@
             <div>
                 <p class="ceja-seccion">Nuevo registro</p>
                 <h2 id="titulo-registrar-servicio">Registrar servicio</h2>
-                <p>Define el alcance, la unidad de cobro y el precio que aparecerá al cotizar.</p>
+                <p>Define el alcance y la unidad de cobro. El precio se captura en cada cotización.</p>
             </div>
             <div class="grupo-acciones">
                 <x-boton variante="contorno" :href="route('inventario.servicios.listado')">Regresar al listado</x-boton>

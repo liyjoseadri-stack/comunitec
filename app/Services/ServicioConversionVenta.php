@@ -135,7 +135,7 @@ class ServicioConversionVenta
         }
         if (! $cotizacion->puedeConvertirseEnVenta()) {
             throw ValidationException::withMessages([
-                'cotizacion' => 'La reserva de la cotización venció; no puede convertirse en venta.',
+                'cotizacion' => 'El plazo de entrega de la cotización venció; no puede convertirse en venta.',
             ]);
         }
     }

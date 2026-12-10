@@ -8,11 +8,12 @@ use App\Models\Producto;
 use App\Models\Servicio;
 use App\Rules\NumeroFinito;
 use App\Services\ServicioCreacionCotizacion;
-use App\Services\ServicioInventarioCotizacion;
+use App\Services\ServicioEstadoCotizacion;
 use App\Support\CalculosCotizacion;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ControladorPartidas extends Controller
 {
@@ -64,6 +65,7 @@ class ControladorPartidas extends Controller
             && $partida->tipo === PartidaCotizacion::TIPO_SERVICIO
             && $solicitud->input('tipo') === PartidaCotizacion::TIPO_SERVICIO
             && (int) $partida->servicio_id === (int) $solicitud->input('servicio_id');
+        $conservaPrecioCero = ($conservaProducto || $conservaServicio) && (float) $partida->precio_unitario === 0.0;
         $reglaProducto = Rule::exists('productos', 'id');
         $reglaServicio = Rule::exists('servicios', 'id');
         if (! $conservaProducto) {
@@ -115,7 +117,7 @@ class ControladorPartidas extends Controller
                 new NumeroFinito,
                 'numeric',
                 CalculosCotizacion::REGLA_PRECISION,
-                'min:0',
+                $solicitud->input('tipo') === PartidaCotizacion::TIPO_OTRO || $conservaPrecioCero ? 'min:0' : 'gt:0',
             ],
 
             'porcentaje_descuento' => [
@@ -145,6 +147,11 @@ class ControladorPartidas extends Controller
             $elemento = $esProducto
                 ? Producto::find($datos['producto_id'] ?? null)
                 : Servicio::find($datos['servicio_id'] ?? null);
+            if (! $mismoElemento && ($datos['precio_unitario'] ?? null) === null) {
+                throw ValidationException::withMessages([
+                    'precio_unitario' => 'Define el precio de este concepto para la cotización.',
+                ]);
+            }
             if (! $mismoElemento) {
                 abort_if($elemento === null, 422);
                 $datos = [...$datos, ...app(ServicioCreacionCotizacion::class)->snapshot($elemento)];
@@ -154,9 +161,7 @@ class ControladorPartidas extends Controller
                 : (trim((string) $elemento->descripcion) ?: $elemento->nombre);
             $datos['producto_id'] = $esProducto ? $elemento?->id : null;
             $datos['servicio_id'] = $esProducto ? null : $elemento?->id;
-            $datos['precio_unitario'] = $mismoElemento
-                ? $partida->precio_unitario
-                : $elemento->precio;
+            $datos['precio_unitario'] ??= $partida->precio_unitario;
         }
 
         return [
@@ -182,7 +187,7 @@ class ControladorPartidas extends Controller
             }
             abort_unless(in_array($actual->estado, $estadosPermitidos, true), 422, 'Esta cotización ya no admite nuevos conceptos.');
             if ($actual->estado === Cotizacion::ESTADO_ACEPTADA) {
-                app(ServicioInventarioCotizacion::class)->liberarParaEdicion($actual);
+                app(ServicioEstadoCotizacion::class)->reabrirParaEdicion($actual);
             }
             $operacion();
             $actual->total = CalculosCotizacion::descontar(

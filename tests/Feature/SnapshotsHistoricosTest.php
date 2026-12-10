@@ -254,7 +254,7 @@ class SnapshotsHistoricosTest extends TestCase
         $partidas = Cotizacion::whereKeyNot($anterior->id)->sole()->partidas;
         $this->assertSame(['Equipo de catálogo', 'Equipo de catálogo', 'Instalación original'], $partidas->pluck('nombre_concepto')->all());
         $this->assertSame(['EQ-001', 'EQ-001', 'SER-001'], $partidas->pluck('codigo_concepto')->all());
-        $this->assertSame(['949.05', '1798.20', '900.00'], $partidas->pluck('subtotal')->all());
+        $this->assertSame(['0.95', '1.80', '2.00'], $partidas->pluck('subtotal')->all());
         $this->assertTrue($partidas[0]->requiere_numero_serie);
         $this->assertSame('Marca original', $partidas[0]->marca_concepto);
         $this->assertSame('Modelo original', $partidas[0]->modelo_concepto);
@@ -270,10 +270,10 @@ class SnapshotsHistoricosTest extends TestCase
         $usuario = $cotizacion->responsable;
         $usuario->update(['rol' => Usuario::ROL_COMERCIAL]);
         $datos = ['tipo' => 'producto', 'producto_id' => $producto->id, 'descripcion' => 'Acuerdo inicial', 'cantidad' => 1, 'porcentaje_descuento' => 5];
-        $this->actingAs($usuario)->post(route('cotizaciones.partidas.guardar', $cotizacion), $datos)->assertSessionHasNoErrors();
+        $this->actingAs($usuario)->post(route('cotizaciones.partidas.guardar', $cotizacion), [...$datos, 'precio_unitario' => 999])->assertSessionHasNoErrors();
         $partida = $cotizacion->partidas()->sole();
         $this->assertSame('Equipo de catálogo', $partida->nombre_concepto);
-        $producto->update(['nombre' => 'Nombre cambiado', 'codigo' => 'NUEVO', 'precio' => 5000, 'requiere_numero_serie' => false]);
+        $producto->update(['nombre' => 'Nombre cambiado', 'codigo' => 'NUEVO', 'requiere_numero_serie' => false]);
         $this->put(route('cotizaciones.partidas.actualizar', [$cotizacion, $partida]), [...$datos, 'cantidad' => 2])->assertSessionHasNoErrors();
         $partida->refresh();
         $this->assertSame('Equipo de catálogo', $partida->nombre_concepto);
@@ -282,7 +282,7 @@ class SnapshotsHistoricosTest extends TestCase
         $this->assertSame('999.00', $partida->precio_unitario);
 
         $this->put(route('cotizaciones.partidas.actualizar', [$cotizacion, $partida]), [
-            'tipo' => 'servicio', 'servicio_id' => $servicio->id, 'descripcion' => 'Nuevo acuerdo', 'cantidad' => 2,
+            'tipo' => 'servicio', 'servicio_id' => $servicio->id, 'descripcion' => 'Nuevo acuerdo', 'cantidad' => 2, 'precio_unitario' => 450,
         ])->assertSessionHasNoErrors();
         $partida->refresh();
         $this->assertSame('Instalación original', $partida->nombre_concepto);
@@ -313,13 +313,13 @@ class SnapshotsHistoricosTest extends TestCase
         $cotizacion = app(ServicioCreacionCotizacion::class)->crear([
             'cliente_id' => $anterior->cliente_id,
             'items' => [
-                ['tipo' => 'producto', 'producto_id' => $producto->id, 'descripcion' => 'Equipo acordado', 'cantidad' => 1, 'porcentaje_descuento' => 5],
-                ['tipo' => 'servicio', 'servicio_id' => $servicio->id, 'descripcion' => 'Instalación acordada', 'cantidad' => 1, 'porcentaje_descuento' => 10],
+                ['tipo' => 'producto', 'producto_id' => $producto->id, 'descripcion' => 'Equipo acordado', 'cantidad' => 1, 'precio_unitario' => 999, 'porcentaje_descuento' => 5],
+                ['tipo' => 'servicio', 'servicio_id' => $servicio->id, 'descripcion' => 'Instalación acordada', 'cantidad' => 1, 'precio_unitario' => 450, 'porcentaje_descuento' => 10],
             ],
         ], $usuario);
         $cotizacion->update(['estado' => 'aceptada', 'aceptada_en' => now(), 'entrega_limite_en' => now()->addDays(5)]);
-        $producto->update(['nombre' => 'Equipo cambiado', 'codigo' => 'EQ-NUEVO', 'marca' => 'Marca cambiada', 'modelo' => 'Modelo cambiado', 'unidad' => 'caja', 'precio' => 5000, 'requiere_numero_serie' => false]);
-        $servicio->update(['nombre' => 'Servicio cambiado', 'codigo' => 'SER-NUEVO', 'unidad' => 'jornada', 'precio' => 9000]);
+        $producto->update(['nombre' => 'Equipo cambiado', 'codigo' => 'EQ-NUEVO', 'marca' => 'Marca cambiada', 'modelo' => 'Modelo cambiado', 'unidad' => 'caja', 'requiere_numero_serie' => false]);
+        $servicio->update(['nombre' => 'Servicio cambiado', 'codigo' => 'SER-NUEVO', 'unidad' => 'jornada']);
         $this->actingAs($usuario)->get(route('cotizaciones.detalle', $cotizacion))->assertOk()->assertSee('Equipo de catálogo')->assertSee('EQ-001')->assertSee('Instalación original');
         $formulario = $this->get(route('ventas.crear', $cotizacion))->assertOk()->assertSee('Equipo de catálogo')->assertSee('Instalación original')->assertDontSee('Equipo cambiado');
         $partida = $cotizacion->partidas()->where('tipo', 'producto')->sole();
@@ -415,10 +415,9 @@ class SnapshotsHistoricosTest extends TestCase
         $producto = Producto::create([
             'nombre' => 'Equipo de catálogo', 'codigo' => 'EQ-001', 'marca' => 'Marca original',
             'modelo' => 'Modelo original', 'unidad' => 'pieza', 'requiere_numero_serie' => true,
-            'precio' => 999, 'existencias' => 5,
         ]);
         $servicio = Servicio::create([
-            'nombre' => 'Instalación original', 'codigo' => 'SER-001', 'unidad' => 'hora', 'precio' => 450,
+            'nombre' => 'Instalación original', 'codigo' => 'SER-001', 'unidad' => 'hora',
         ]);
 
         return [$cotizacion, $venta, $producto, $servicio];

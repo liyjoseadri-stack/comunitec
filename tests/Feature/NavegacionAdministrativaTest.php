@@ -70,14 +70,11 @@ class NavegacionAdministrativaTest extends TestCase
             'nombre' => 'Equipo físico',
             'codigo' => 'EQU-NAV',
             'unidad' => 'pieza',
-            'precio' => 100,
-            'existencias' => 2,
         ]);
         Servicio::create([
             'nombre' => 'Servicio de instalación',
             'codigo' => 'SER-NAV',
             'unidad' => 'servicio',
-            'precio' => 200,
         ]);
 
         $this->actingAs($usuario)

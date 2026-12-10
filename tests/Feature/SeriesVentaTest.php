@@ -202,8 +202,7 @@ class SeriesVentaTest extends TestCase
             'nombre' => 'Access Point',
             'codigo' => fake()->unique()->bothify('AP-####'),
             'unidad' => 'pieza',
-            'precio' => 1000,
-            'existencias' => 3,
+
             'requiere_numero_serie' => true,
         ]);
         $sinSerie = Producto::create([
@@ -211,8 +210,7 @@ class SeriesVentaTest extends TestCase
             'nombre' => 'Cable de red',
             'codigo' => fake()->unique()->bothify('CAB-####'),
             'unidad' => 'pieza',
-            'precio' => 100,
-            'existencias' => 5,
+
             'requiere_numero_serie' => false,
         ]);
         $cotizacion = Cotizacion::create([

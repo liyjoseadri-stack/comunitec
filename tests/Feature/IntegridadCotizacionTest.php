@@ -11,7 +11,7 @@ use App\Models\Servicio;
 use App\Models\Usuario;
 use App\Models\Venta;
 use App\Services\ServicioConversionVenta;
-use App\Services\ServicioInventarioCotizacion;
+use App\Services\ServicioEstadoCotizacion;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -84,7 +84,7 @@ class IntegridadCotizacionTest extends TestCase
                     'nombre' => 'Servicio de prueba',
                     'codigo' => 'SER-INTEGRIDAD',
                     'unidad' => 'servicio',
-                    'precio' => 100,
+
                 ]);
                 $cambios['producto_id'] = null;
                 $cambios['servicio_id'] = $servicio->id;
@@ -119,7 +119,6 @@ class IntegridadCotizacionTest extends TestCase
 
         $this->assertSame($antes, $cotizacion->fresh()->getAttributes());
         $this->assertSame($reservaAnterior, $pieza->fresh()->getAttributes());
-        $this->assertSame(5, $producto->fresh()->existencias);
         $this->assertDatabaseCount('ventas', 0);
         $this->assertDatabaseCount('partidas_venta', 0);
         $this->assertDatabaseCount('envios_correo_cotizacion', 0);
@@ -133,14 +132,13 @@ class IntegridadCotizacionTest extends TestCase
         DB::table('cotizaciones')->where('id', $cotizacion->id)->update(['total' => 1]);
 
         try {
-            app(ServicioInventarioCotizacion::class)->reservar($cotizacion);
+            app(ServicioEstadoCotizacion::class)->aceptar($cotizacion);
             $this->fail('La copia anterior no debe permitir reservar una cotización alterada.');
         } catch (ValidationException $excepcion) {
             $this->assertArrayHasKey('cotizacion', $excepcion->errors());
         }
 
         $this->assertSame('pendiente', $cotizacion->fresh()->estado);
-        $this->assertSame(5, $producto->fresh()->existencias);
     }
 
     public function test_el_controlador_de_aceptacion_valida_el_estado_persistido_dentro_de_la_transaccion(): void
@@ -149,10 +147,9 @@ class IntegridadCotizacionTest extends TestCase
         $this->actingAs($usuario);
         DB::table('cotizaciones')->where('id', $cotizacion->id)->update(['estado' => 'pendiente']);
 
-        app(ControladorCotizaciones::class)->aceptar($cotizacion, app(ServicioInventarioCotizacion::class));
+        app(ControladorCotizaciones::class)->aceptar($cotizacion, app(ServicioEstadoCotizacion::class));
 
         $this->assertSame('aceptada', $cotizacion->fresh()->estado);
-        $this->assertSame(4, $producto->fresh()->existencias);
     }
 
     public function test_enviar_relee_las_partidas_aunque_reciba_una_copia_anterior(): void
@@ -191,7 +188,6 @@ class IntegridadCotizacionTest extends TestCase
         }
 
         $this->assertSame('aceptada', $cotizacion->fresh()->estado);
-        $this->assertSame(5, $producto->fresh()->existencias);
         $this->assertDatabaseCount('ventas', 0);
     }
 
@@ -211,8 +207,7 @@ class IntegridadCotizacionTest extends TestCase
             'nombre' => 'Equipo',
             'codigo' => 'INTEGRIDAD',
             'unidad' => 'pieza',
-            'precio' => 100,
-            'existencias' => 5,
+
             'requiere_numero_serie' => false,
         ]);
         $cotizacion = Cotizacion::create([

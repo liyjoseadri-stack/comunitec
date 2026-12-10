@@ -36,7 +36,6 @@
                         <th scope="col">Apartado</th>
                         <th scope="col">Producto</th>
                         <th scope="col">Cantidad</th>
-                        <th scope="col">Precio actual</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -47,7 +46,6 @@
                                 <x-nombre-con-codigo :nombre="$componente->producto->nombre" :codigo="$componente->producto->codigo" />
                             </th>
                             <td data-etiqueta="Cantidad"><strong>{{ $componente->cantidad }}</strong></td>
-                            <td data-etiqueta="Precio actual"><strong>${{ number_format((float) $componente->producto->precio, 2) }}</strong></td>
                         </tr>
                     @endforeach
                 </tbody>

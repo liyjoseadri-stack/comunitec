@@ -65,7 +65,7 @@
                     <section id="edicion-datos-cotizacion" class="panel-captura-cotizacion" aria-labelledby="titulo-edicion-datos-cotizacion" @if (! $abrirEdicionDatos) hidden @endif>
                         <h3 id="titulo-edicion-datos-cotizacion">Editar datos de la cotización</h3>
                         @if ($cotizacion->estado === 'aceptada')
-                            <p class="ayuda-campo">Si guardas un cambio, se liberarán las piezas reservadas y la cotización volverá a Pendiente.</p>
+                            <p class="ayuda-campo">Si guardas un cambio, la cotización volverá a Pendiente y deberá aceptarse de nuevo.</p>
                         @endif
                         <form class="formulario-administrativo formulario-dos-columnas" method="post" action="{{ route('cotizaciones.actualizar', $cotizacion) }}">
                             @csrf
@@ -96,20 +96,3 @@
                     </section>
                 @endif
             </section>
-            @if (in_array($cotizacion->estado, ['borrador', 'pendiente'], true) && $faltantes->isNotEmpty())
-                <section role="alert">
-                    <h2>
-                        Advertencia de inventario
-                    </h2>
-                    <ul>
-                        @foreach ($faltantes as $faltante)
-                            <li>
-                                {{ $faltante['descripcion'] }}: se cotizaron {{ $faltante['solicitado'] }} piezas y hay {{ $faltante['disponible'] }} disponibles.
-                            </li>
-                        @endforeach
-                    </ul>
-                    <p>
-                        El borrador puede guardarse, pero no podrá aceptarse hasta contar con las piezas necesarias.
-                    </p>
-                </section>
-            @endif

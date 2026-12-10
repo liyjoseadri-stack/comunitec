@@ -6,8 +6,10 @@ use App\Models\ConfiguracionPcCotizacion;
 use App\Models\Cotizacion;
 use App\Models\PcArmada;
 use App\Models\Producto;
+use App\Rules\NumeroFinito;
 use App\Support\CalculosCotizacion;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 class ServicioConfiguracionPc
@@ -57,14 +59,31 @@ class ServicioConfiguracionPc
                 ]);
             }
             $componentes = $plantilla
-                ? $plantilla->load('componentes.producto')->componentes->map(fn ($componente): array => [
-                    'producto_id' => $componente->producto_id,
-                    'tipo_componente_pc' => $componente->tipo_componente_pc,
-                    'cantidad' => $componente->cantidad,
-                    'porcentaje_descuento' => 0,
-                ])->all()
+                ? $plantilla->load('componentes')->componentes->map(function ($componente) use ($datos): array {
+                    $solicitud = collect($datos['componentes'] ?? [])->firstWhere('producto_id', $componente->producto_id);
+
+                    return [
+                        'producto_id' => $componente->producto_id,
+                        'tipo_componente_pc' => $componente->tipo_componente_pc,
+                        'cantidad' => $componente->cantidad,
+                        'precio_unitario' => $solicitud['precio_unitario'] ?? null,
+                        'porcentaje_descuento' => 0,
+                    ];
+                })->all()
                 : ($datos['componentes'] ?? []);
-            $componentes = $this->validarComponentes($componentes, $cantidadPc);
+            Validator::make(['componentes' => $componentes], [
+                'componentes.*.precio_unitario' => [
+                    'bail',
+                    'required',
+                    new NumeroFinito,
+                    'numeric',
+                    CalculosCotizacion::REGLA_PRECISION,
+                    'gt:0',
+                ],
+            ], [
+                'componentes.*.precio_unitario.required' => 'Define el precio de cada componente para la cotización.',
+            ])->validate();
+            $componentes = $this->validarComponentes($componentes);
             $configuracion = $cotizacion->configuracionesPc()->create([
                 'pc_armada_id' => $plantilla?->id,
                 'nombre' => trim((string) ($plantilla?->nombre ?? $datos['nombre'] ?? 'PC personalizada')),
@@ -76,7 +95,7 @@ class ServicioConfiguracionPc
                 $producto = $componente['producto'];
                 $descuento = (float) ($componente['porcentaje_descuento'] ?? 0);
                 $cantidad = (int) $componente['cantidad'] * $cantidadPc;
-                $precio = (float) $producto->precio;
+                $precio = (float) $componente['precio_unitario'];
 
                 $cotizacion->partidas()->create([
                     'producto_id' => $producto->id,
@@ -108,7 +127,7 @@ class ServicioConfiguracionPc
         });
     }
 
-    private function validarComponentes(array $componentes, int $multiplicador = 1): array
+    private function validarComponentes(array $componentes): array
     {
         if ($componentes === []) {
             throw ValidationException::withMessages([
@@ -141,11 +160,6 @@ class ServicioConfiguracionPc
             if ($cantidad < 1) {
                 throw ValidationException::withMessages([
                     "componentes.{$indice}.cantidad" => 'La cantidad debe ser un entero mayor que cero.',
-                ]);
-            }
-            if ($cantidad * $multiplicador > (int) $producto->existencias) {
-                throw ValidationException::withMessages([
-                    "componentes.{$indice}.cantidad" => 'La cantidad supera las existencias disponibles del producto.',
                 ]);
             }
             if (isset($productosUsados[$producto->id])) {

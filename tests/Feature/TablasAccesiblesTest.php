@@ -92,11 +92,10 @@ class TablasAccesiblesTest extends TestCase
         $categoriaVacia = Categoria::create(['nombre' => 'Sin artículos']);
         $dom = $this->dom($this->get('/inventario/categorias/'.$categoriaVacia->id)->assertOk()->getContent());
         $this->assertSame(2, $dom->query('//td[@colspan="3"]//*[contains(@class, "estado-vacio__acciones")]//a')->length);
-        Producto::query()->update(['existencias' => 10]);
         $this->travelTo(now()->addYear());
-        foreach (['/panel', '/reportes'] as $ruta) {
+        foreach (['/panel' => 1, '/reportes' => 2] as $ruta => $mensajesEsperados) {
             $dom = $this->dom($this->get($ruta)->assertOk()->getContent());
-            $this->assertSame(2, $dom->query('//p[contains(@class, "estado-vacio__mensaje")]')->length, $ruta);
+            $this->assertSame($mensajesEsperados, $dom->query('//p[contains(@class, "estado-vacio__mensaje")]')->length, $ruta);
         }
         $this->actingAs(Usuario::factory()->create(['rol' => 'consulta']));
         $dom = $this->dom($this->get('/cotizaciones/'.$vacia->id)->assertOk()->getContent());
@@ -212,8 +211,6 @@ class TablasAccesiblesTest extends TestCase
             'nombre' => 'Equipo accesible',
             'codigo' => 'TAB-01',
             'unidad' => 'pieza',
-            'precio' => 100,
-            'existencias' => 5,
             'requiere_numero_serie' => true,
             'activo' => true,
         ]);
@@ -222,7 +219,6 @@ class TablasAccesiblesTest extends TestCase
             'nombre' => 'Servicio accesible',
             'codigo' => 'TAB-S',
             'unidad' => 'hora',
-            'precio' => 100,
             'activo' => true,
         ]);
         $cotizacion = Cotizacion::create([

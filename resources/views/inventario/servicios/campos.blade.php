@@ -9,4 +9,3 @@
 <x-campo-formulario id="codigo" nombre="codigo" etiqueta="Código" :valor="old('codigo', $servicio?->codigo)" required />
 <x-campo-formulario id="descripcion" nombre="descripcion" etiqueta="Descripción o alcance" tipo="textarea" contenedor="campo-formulario campo-formulario--ancho" :valor="old('descripcion', $servicio?->descripcion)" />
 <x-campo-formulario id="unidad" nombre="unidad" etiqueta="Unidad de cobro" :valor="old('unidad', $servicio?->unidad ?? 'servicio')" required />
-<x-campo-formulario id="precio" nombre="precio" etiqueta="Precio con IVA" tipo="number" :valor="old('precio', $servicio?->precio)" step="0.01" min="0" required />

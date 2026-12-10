@@ -8,7 +8,7 @@
             <div>
                 <p class="ceja-seccion">Catálogo de inventario</p>
                 <h2>Productos <span class="contador-titulo">{{ $productos->total() }}</span></h2>
-                <p>Consulta existencias, precios y disponibilidad desde un solo lugar.</p>
+                <p>Consulta los productos que puedes agregar a una cotización.</p>
             </div>
             <div class="grupo-acciones">
                 <x-boton :href="route('inventario.productos.crear')">Registrar producto</x-boton>
@@ -44,8 +44,7 @@
                     <tr>
                         <th scope="col">Producto</th>
                         <th scope="col">Categoría</th>
-                        <th scope="col">Stock</th>
-                        <th scope="col">Precio</th>
+                        <th scope="col">Unidad</th>
                         <th scope="col">Control</th>
                         <th scope="col">Estado</th>
                         <th scope="col">Acciones</th>
@@ -63,8 +62,7 @@
                                     <span class="detalle-tabla">{{ \App\Models\Producto::etiquetaTipoComponentePc($producto->tipo_componente_pc) }}</span>
                                 @endif
                             </td>
-                            <td data-etiqueta="Stock"><strong>{{ number_format((int) $producto->existencias) }}</strong> {{ $producto->unidad }}</td>
-                            <td data-etiqueta="Precio"><strong>${{ number_format((float) $producto->precio, 2) }}</strong></td>
+                            <td data-etiqueta="Unidad">{{ $producto->unidad }}</td>
                             <td data-etiqueta="Control">{{ $producto->requiere_numero_serie ? 'Con número de serie' : 'Sin número de serie' }}</td>
                             <td data-etiqueta="Estado"><x-insignia-estado :estado="$producto->activo ? 'activo' : 'inactivo'" /></td>
                             <td data-etiqueta="Acciones" class="acciones-tabla">
@@ -87,7 +85,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="tabla-estado-vacio">
+                            <td colspan="6" class="tabla-estado-vacio">
                                 <x-estado-vacio mensaje="No hay productos con estos filtros.">
                                     <x-slot:acciones>
                                         <x-boton variante="contorno" :href="route('inventario.productos.crear')">Registrar producto</x-boton>

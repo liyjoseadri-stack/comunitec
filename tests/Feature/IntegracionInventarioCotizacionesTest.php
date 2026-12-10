@@ -34,8 +34,6 @@ class IntegracionInventarioCotizacionesTest extends TestCase
             'codigo' => 'AP-001',
             'categoria_id' => $categoria->id,
             'unidad' => 'pieza',
-            'precio' => 3500,
-            'existencias' => 5,
             'activo' => true,
         ]);
         $cotizacion = Cotizacion::create([
@@ -58,7 +56,7 @@ class IntegracionInventarioCotizacionesTest extends TestCase
             ->assertDontSee('Agregar partida');
     }
 
-    public function test_la_partida_toma_descripcion_y_precio_del_catalogo(): void
+    public function test_la_partida_toma_descripcion_del_catalogo_y_precio_de_la_cotizacion(): void
     {
         $usuario = Usuario::factory()->create(['rol' => Usuario::ROL_COMERCIAL]);
         $cliente = Cliente::create([
@@ -76,8 +74,6 @@ class IntegracionInventarioCotizacionesTest extends TestCase
             'codigo' => 'SW-001',
             'descripcion' => 'Descripción oficial del switch',
             'unidad' => 'pieza',
-            'precio' => 5000,
-            'existencias' => 5,
             'activo' => true,
         ]);
         $cotizacion = Cotizacion::create([
@@ -94,9 +90,10 @@ class IntegracionInventarioCotizacionesTest extends TestCase
             'producto_id' => $articulo->id,
             'descripcion' => 'Descripción manipulada',
             'cantidad' => 1,
-        ])->assertRedirect();
+            'precio_unitario' => 5000,
+        ])->assertRedirect()->assertSessionHasNoErrors();
 
-        $articulo->update(['nombre' => 'Switch actualizado', 'precio' => 5500]);
+        $articulo->update(['nombre' => 'Switch actualizado']);
 
         $this->assertDatabaseHas('partidas_cotizacion', [
             'cotizacion_id' => $cotizacion->id,
@@ -106,7 +103,7 @@ class IntegracionInventarioCotizacionesTest extends TestCase
         ]);
     }
 
-    public function test_producto_y_servicio_no_requieren_descripcion_ni_precio_manual(): void
+    public function test_producto_y_servicio_requieren_precio_manual_pero_no_descripcion(): void
     {
         $usuario = Usuario::factory()->create(['rol' => Usuario::ROL_COMERCIAL]);
         $cliente = Cliente::create([
@@ -123,8 +120,6 @@ class IntegracionInventarioCotizacionesTest extends TestCase
             'codigo' => 'RTR-001',
             'descripcion' => 'Router administrable del catálogo',
             'unidad' => 'pieza',
-            'precio' => 2400,
-            'existencias' => 3,
             'activo' => true,
         ]);
         $servicio = Servicio::create([
@@ -132,7 +127,6 @@ class IntegracionInventarioCotizacionesTest extends TestCase
             'codigo' => 'SRV-001',
             'descripcion' => null,
             'unidad' => 'servicio',
-            'precio' => 800,
             'activo' => true,
         ]);
         $cotizacion = Cotizacion::create([
@@ -144,11 +138,20 @@ class IntegracionInventarioCotizacionesTest extends TestCase
             'total' => 0,
         ]);
 
+        $this->actingAs($usuario)->post(route('cotizaciones.partidas.guardar', $cotizacion), [
+            'tipo' => 'producto', 'producto_id' => $producto->id, 'cantidad' => 1,
+        ])->assertSessionHasErrors(['precio_unitario']);
+        $this->post(route('cotizaciones.partidas.guardar', $cotizacion), [
+            'tipo' => 'servicio', 'servicio_id' => $servicio->id, 'cantidad' => 1,
+        ])->assertSessionHasErrors(['precio_unitario']);
+        $this->assertDatabaseCount('partidas_cotizacion', 0);
+
         $this->actingAs($usuario)
             ->post(route('cotizaciones.partidas.guardar', $cotizacion), [
                 'tipo' => 'producto',
                 'producto_id' => $producto->id,
                 'cantidad' => 1,
+                'precio_unitario' => 2400,
                 'porcentaje_descuento' => 0,
             ])->assertRedirect()->assertSessionDoesntHaveErrors();
 
@@ -157,6 +160,7 @@ class IntegracionInventarioCotizacionesTest extends TestCase
                 'tipo' => 'servicio',
                 'servicio_id' => $servicio->id,
                 'cantidad' => 1,
+                'precio_unitario' => 800,
                 'porcentaje_descuento' => 0,
             ])->assertRedirect()->assertSessionDoesntHaveErrors();
 
@@ -182,7 +186,7 @@ class IntegracionInventarioCotizacionesTest extends TestCase
         ]);
         $servicio = Servicio::create([
             'nombre' => 'Mantenimiento', 'codigo' => 'SRV-ENTERO', 'unidad' => 'servicio',
-            'precio' => 400, 'activo' => true,
+            'activo' => true,
         ]);
         $cotizacion = Cotizacion::create([
             'folio' => 'COT-ENTEROS', 'cliente_id' => $cliente->id, 'usuario_id' => $usuario->id,
@@ -191,7 +195,7 @@ class IntegracionInventarioCotizacionesTest extends TestCase
 
         $this->actingAs($usuario)->post(route('cotizaciones.partidas.guardar', $cotizacion), [
             'tipo' => 'servicio', 'servicio_id' => $servicio->id,
-            'cantidad' => 0.99, 'porcentaje_descuento' => 0.03,
+            'cantidad' => 0.99, 'porcentaje_descuento' => 0.03, 'precio_unitario' => 400,
         ])->assertSessionHasErrors(['cantidad', 'porcentaje_descuento']);
 
         $this->assertDatabaseCount('partidas_cotizacion', 0);

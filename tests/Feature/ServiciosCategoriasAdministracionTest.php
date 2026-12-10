@@ -23,22 +23,26 @@ class ServiciosCategoriasAdministracionTest extends TestCase
             ->get(route('inventario.servicios.listado'))
             ->assertOk()
             ->assertSee(route('inventario.servicios.crear'), false)
+            ->assertDontSee('>Precio</th>', false)
             ->assertDontSee('action="'.route('inventario.servicios.guardar').'"', false);
 
         $this->get(route('inventario.servicios.crear'))
             ->assertOk()
             ->assertSee('Registrar servicio')
+            ->assertDontSee('name="precio"', false)
             ->assertSee('action="'.route('inventario.servicios.guardar').'"', false);
 
         $this->get(route('inventario.servicios.detalle', $servicio))
             ->assertOk()
             ->assertSee('Información del servicio')
+            ->assertDontSee('Precio con IVA')
             ->assertSee(route('inventario.servicios.editar', $servicio), false)
             ->assertDontSee('action="'.route('inventario.servicios.actualizar', $servicio).'"', false);
 
         $this->get(route('inventario.servicios.editar', $servicio))
             ->assertOk()
             ->assertSee('Editar servicio')
+            ->assertDontSee('name="precio"', false)
             ->assertSee('action="'.route('inventario.servicios.actualizar', $servicio).'"', false);
     }
 
@@ -58,7 +62,6 @@ class ServiciosCategoriasAdministracionTest extends TestCase
             'codigo' => $servicio->codigo,
             'categoria_id' => $categoria->id,
             'unidad' => 'servicio',
-            'precio' => 1350,
         ])->assertRedirect(route('inventario.servicios.detalle', $servicio));
 
         $this->assertDatabaseHas('servicios', [
@@ -77,8 +80,6 @@ class ServiciosCategoriasAdministracionTest extends TestCase
             'nombre' => 'Rack',
             'codigo' => 'RACK-01',
             'unidad' => 'pieza',
-            'precio' => 5000,
-            'existencias' => 2,
         ]);
         $servicio = $this->servicio($categoria);
 
@@ -117,7 +118,6 @@ class ServiciosCategoriasAdministracionTest extends TestCase
             'codigo' => 'SER-RED',
             'categoria_id' => $categoria->id,
             'unidad' => 'servicio',
-            'precio' => 1800,
         ])->assertRedirect(route('inventario.servicios.detalle', Servicio::firstOrFail()));
 
         $nuevaCategoria = 'Videovigilancia';
@@ -145,7 +145,6 @@ class ServiciosCategoriasAdministracionTest extends TestCase
                 'codigo' => 'SER-INVALIDO',
                 'categoria_id' => $categoriaInactiva->id,
                 'unidad' => 'servicio',
-                'precio' => 100,
             ])
             ->assertSessionHasErrors('categoria_id');
 
@@ -160,7 +159,6 @@ class ServiciosCategoriasAdministracionTest extends TestCase
             'nombre' => 'Mantenimiento preventivo',
             'codigo' => 'SER-MANT',
             'unidad' => 'servicio',
-            'precio' => 1200,
         ]);
     }
 }

@@ -13,63 +13,61 @@ class ReservasInventarioTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_aceptar_reserva_la_suma_de_partidas_del_mismo_producto(): void
+    public function test_acepta_partidas_repetidas_del_mismo_producto(): void
     {
-        [$usuario, $cotizacion, $producto] = $this->prepararCotizacion(5, [2, 1]);
+        [$usuario, $cotizacion] = $this->prepararCotizacion([2, 1]);
 
         $this->actingAs($usuario)
             ->post("/cotizaciones/{$cotizacion->id}/aceptar")
             ->assertRedirect()
             ->assertSessionHasNoErrors();
 
-        $this->assertSame(2, $producto->fresh()->existencias);
         $this->assertSame('aceptada', $cotizacion->fresh()->estado);
     }
 
-    public function test_stock_insuficiente_no_deja_descuentos_parciales(): void
+    public function test_acepta_productos_del_proveedor_sin_existencias_locales(): void
     {
-        [$usuario, $cotizacion, $producto] = $this->prepararCotizacion(2, [1, 2]);
+        [$usuario, $cotizacion] = $this->prepararCotizacion([1, 2]);
 
         $this->actingAs($usuario)
             ->post("/cotizaciones/{$cotizacion->id}/aceptar")
             ->assertRedirect()
-            ->assertSessionHas('error');
+            ->assertSessionHas('success')
+            ->assertSessionHasNoErrors();
 
-        $this->assertSame(2, $producto->fresh()->existencias);
-        $this->assertSame('pendiente', $cotizacion->fresh()->estado);
+        $this->assertSame('aceptada', $cotizacion->fresh()->estado);
+        $this->assertNotNull($cotizacion->fresh()->entrega_limite_en);
     }
 
-    public function test_cancelar_devuelve_el_stock_reservado_exactamente_una_vez(): void
+    public function test_cancelar_una_aceptada_no_se_repite(): void
     {
-        [$usuario, $cotizacion, $producto] = $this->prepararCotizacion(5, [2]);
+        [$usuario, $cotizacion] = $this->prepararCotizacion([2]);
         $this->actingAs($usuario)->post("/cotizaciones/{$cotizacion->id}/aceptar");
         $this->assertSame('aceptada', $cotizacion->fresh()->estado);
-        $this->assertSame(3, $producto->fresh()->existencias);
 
         $this->post("/cotizaciones/{$cotizacion->id}/cancelar")->assertRedirect();
         $this->post("/cotizaciones/{$cotizacion->id}/cancelar")->assertStatus(422);
 
-        $this->assertSame(5, $producto->fresh()->existencias);
         $this->assertSame('cancelada', $cotizacion->fresh()->estado);
     }
 
-    public function test_vencer_una_aceptada_devuelve_el_stock(): void
+    public function test_vencer_una_aceptada_por_plazo_de_entrega(): void
     {
-        [$usuario, $cotizacion, $producto] = $this->prepararCotizacion(5, [2]);
+        [$usuario, $cotizacion] = $this->prepararCotizacion([2]);
         $this->actingAs($usuario)->post("/cotizaciones/{$cotizacion->id}/aceptar");
         $this->assertSame('aceptada', $cotizacion->fresh()->estado);
-        $this->assertSame(3, $producto->fresh()->existencias);
         $cotizacion->update(['entrega_limite_en' => now()->subMinute()]);
 
-        $this->artisan('cotizaciones:vencer')->assertSuccessful();
+        $this->artisan('cotizaciones:vencer')
+            ->expectsOutput('Cotizaciones vencidas: 0. Cotizaciones aceptadas canceladas por plazo de entrega: 1.')
+            ->assertSuccessful();
 
-        $this->assertSame(5, $producto->fresh()->existencias);
         $this->assertSame('cancelada', $cotizacion->fresh()->estado);
     }
 
-    public function test_editar_una_aceptada_devuelve_stock_y_exige_nueva_aceptacion(): void
+    public function test_editar_una_aceptada_exige_nueva_aceptacion_sin_tocar_existencias(): void
     {
-        [$usuario, $cotizacion, $producto] = $this->prepararCotizacion(5, [2]);
+        [$usuario, $cotizacion] = $this->prepararCotizacion([2]);
         $this->actingAs($usuario)->post("/cotizaciones/{$cotizacion->id}/aceptar");
 
         $this->put("/cotizaciones/{$cotizacion->id}", [
@@ -78,31 +76,29 @@ class ReservasInventarioTest extends TestCase
             'porcentaje_descuento' => 0,
         ])->assertRedirect();
 
-        $this->assertSame(5, $producto->fresh()->existencias);
         $this->assertSame('pendiente', $cotizacion->fresh()->estado);
         $this->assertSame('Infraestructura', $cotizacion->fresh()->area_solicitante);
     }
 
-    public function test_editar_una_partida_aceptada_devuelve_la_reserva_original(): void
+    public function test_editar_una_partida_aceptada_vuelve_a_pendiente(): void
     {
-        [$usuario, $cotizacion, $producto] = $this->prepararCotizacion(5, [2]);
+        [$usuario, $cotizacion] = $this->prepararCotizacion([2]);
         $partida = $cotizacion->partidas()->firstOrFail();
         $this->actingAs($usuario)->post("/cotizaciones/{$cotizacion->id}/aceptar");
 
         $this->put("/cotizaciones/{$cotizacion->id}/partidas/{$partida->id}", [
 
-            'producto_id' => $producto->id,
+            'producto_id' => $partida->producto_id,
             'descripcion' => 'Memoria RAM actualizada',
             'cantidad' => 1,
             'precio_unitario' => 800,
         ])->assertRedirect();
 
-        $this->assertSame(5, $producto->fresh()->existencias);
         $this->assertSame('pendiente', $cotizacion->fresh()->estado);
         $this->assertSame('1.00', $partida->fresh()->cantidad);
     }
 
-    private function prepararCotizacion(int $existencias, array $cantidades): array
+    private function prepararCotizacion(array $cantidades): array
     {
         $usuario = Usuario::factory()->create(['rol' => Usuario::ROL_COMERCIAL]);
         $cliente = Cliente::create([
@@ -119,8 +115,7 @@ class ReservasInventarioTest extends TestCase
             'nombre' => 'Memoria RAM',
             'codigo' => 'RAM-RESERVA',
             'unidad' => 'pieza',
-            'precio' => 800,
-            'existencias' => $existencias,
+
         ]);
         $cotizacion = Cotizacion::create([
             'folio' => 'COT-RESERVA-AGREGADA',
@@ -142,6 +137,6 @@ class ReservasInventarioTest extends TestCase
             ]);
         }
 
-        return [$usuario, $cotizacion, $producto];
+        return [$usuario, $cotizacion];
     }
 }

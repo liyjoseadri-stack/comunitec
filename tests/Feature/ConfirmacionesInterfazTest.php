@@ -37,8 +37,8 @@ class ConfirmacionesInterfazTest extends TestCase
         $activo = Usuario::factory()->create(['nombre' => 'Usuario <seguro>', 'activo' => true]);
         $inactivo = Usuario::factory()->create(['activo' => false]);
         $categoria = Categoria::create(['nombre' => 'Categoría <segura>', 'activo' => true]);
-        $producto = Producto::create(['nombre' => 'Producto <seguro>', 'codigo' => 'CONF-P', 'unidad' => 'pieza', 'precio' => 100, 'existencias' => 1, 'activo' => true]);
-        $servicio = Servicio::create(['nombre' => 'Servicio <seguro>', 'codigo' => 'CONF-S', 'unidad' => 'hora', 'precio' => 100, 'activo' => true]);
+        $producto = Producto::create(['nombre' => 'Producto <seguro>', 'codigo' => 'CONF-P', 'unidad' => 'pieza', 'activo' => true]);
+        $servicio = Servicio::create(['nombre' => 'Servicio <seguro>', 'codigo' => 'CONF-S', 'unidad' => 'hora', 'activo' => true]);
         $casos = [
             ['/administracion/usuarios', route('administracion.usuarios.estado', $activo), $activo->nombre, 'acceder'],
             ['/inventario/categorias', route('inventario.categorias.estado', $categoria), $categoria->nombre, 'seleccionar'],
@@ -87,7 +87,8 @@ class ConfirmacionesInterfazTest extends TestCase
             $cancelar = $dom->query('//form[@action="'.route('cotizaciones.cancelar', $cotizacion).'"]')->item(0);
             $this->assertTrue($cancelar->hasAttribute('data-confirmar'), $estado);
             $this->assertStringContainsString($cotizacion->folio, $cancelar->getAttribute('data-confirmar-mensaje'));
-            $this->assertStringContainsString($estado === 'aceptada' ? 'reservas' : 'cancelada', $cancelar->getAttribute('data-confirmar-mensaje'));
+            $this->assertStringContainsString('cancelada', $cancelar->getAttribute('data-confirmar-mensaje'));
+            $this->assertStringNotContainsString('liberar piezas', $cancelar->textContent);
             $this->assertSame(1, $dom->query('.//button[contains(@class, "boton--peligro")]', $cancelar)->length);
             $this->assertSame(1, $dom->query('.//input[@name="_token"]', $cancelar)->length);
 

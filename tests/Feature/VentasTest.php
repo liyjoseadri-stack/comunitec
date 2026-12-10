@@ -79,8 +79,7 @@ class VentasTest extends TestCase
             'nombre' => 'Equipo',
             'codigo' => 'EQU-VENTA',
             'unidad' => 'pieza',
-            'precio' => 1000,
-            'existencias' => 1,
+
         ]);
         $cotizacion = Cotizacion::create([
             'folio' => 'COT-VENTA-MODELO',
@@ -814,15 +813,14 @@ class VentasTest extends TestCase
             'nombre' => 'Equipo físico',
             'codigo' => 'EQU-CONVERSION',
             'unidad' => 'pieza',
-            'precio' => 1000,
-            'existencias' => 3,
+
             'requiere_numero_serie' => true,
         ]);
         $servicio = Servicio::create([
             'nombre' => 'Instalación',
             'codigo' => 'SER-CONVERSION',
             'unidad' => 'servicio',
-            'precio' => 500,
+
         ]);
         $cotizacion = Cotizacion::create([
             'folio' => 'COT-CONVERSION-1',

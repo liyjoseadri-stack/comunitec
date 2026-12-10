@@ -79,7 +79,7 @@ class FormulariosAccesiblesTest extends TestCase
         $usuario = Usuario::factory()->create(['rol' => 'administrador']);
         $this->actingAs($usuario);
         $cliente = Cliente::create(['tipo' => 'fisica', 'nombre' => 'Cliente', 'rfc' => 'XAXX010101000', 'correo' => 'cliente@example.test', 'telefono' => '9610000000', 'direccion' => 'Calle', 'codigo_postal' => '29000']);
-        $producto = Producto::create(['nombre' => 'Equipo', 'codigo' => 'SER-01', 'unidad' => 'pieza', 'precio' => 100, 'existencias' => 4, 'requiere_numero_serie' => true]);
+        $producto = Producto::create(['nombre' => 'Equipo', 'codigo' => 'SER-01', 'unidad' => 'pieza', 'requiere_numero_serie' => true]);
         $cotizacion = Cotizacion::create(['folio' => 'COT-FORM', 'cliente_id' => $cliente->id, 'usuario_id' => $usuario->id, 'estado' => 'aceptada', 'entrega_limite_en' => now()->addDay(), 'porcentaje_descuento' => 0, 'total' => 200]);
         $partida = PartidaCotizacion::create(['cotizacion_id' => $cotizacion->id, 'tipo' => 'producto', 'producto_id' => $producto->id, 'nombre_concepto' => 'Equipo', 'requiere_numero_serie' => true, 'descripcion' => 'Equipo', 'cantidad' => 2, 'precio_unitario' => 100, 'subtotal' => 200]);
         $dom = $this->dom($this->withSession([
@@ -113,12 +113,8 @@ class FormulariosAccesiblesTest extends TestCase
             $this->assertFalse($control->hasAttribute('tabindex'));
         }
         $productos = $this->dom($this->get('/inventario/productos/crear')->assertOk()->getContent());
-        $precio = $productos->query('//*[@id="precio"]')->item(0);
-        $this->assertSame('number', $precio->getAttribute('type'));
-        $this->assertSame('0.01', $precio->getAttribute('step'));
-        $this->assertSame('0', $precio->getAttribute('min'));
-        $this->assertSame('decimal', $precio->getAttribute('inputmode'));
-        $this->assertSame('numeric', $productos->query('//*[@id="existencias"]')->item(0)->getAttribute('inputmode'));
+        $this->assertSame(0, $productos->query('//*[@id="precio" or @id="existencias"]')->length);
+        $this->assertSame(1, $productos->query('//input[@id="unidad" and @required]')->length);
         $this->assertSame(1, $productos->query('//textarea[@id="descripcion" and @name="descripcion"]')->length);
         $this->assertSame(0, $productos->query('//*[@tabindex > 0]')->length);
     }

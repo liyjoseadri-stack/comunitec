@@ -44,8 +44,7 @@ class EstadoVentaTest extends TestCase
             'nombre' => 'Consumible',
             'codigo' => 'CON-ESTADO',
             'unidad' => 'pieza',
-            'precio' => 100,
-            'existencias' => 1,
+
             'requiere_numero_serie' => false,
         ]);
         $cotizacion = Cotizacion::create([

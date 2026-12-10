@@ -22,8 +22,6 @@ class ProductosComponentesPcTest extends TestCase
             'codigo' => 'MB-B650',
             'categoria_id' => $categoria->id,
             'unidad' => 'pieza',
-            'precio' => 3500,
-            'existencias' => 2,
             'tipo_componente_pc' => Producto::TIPO_COMPONENTE_PLACA_MADRE,
         ])->assertRedirect();
 
@@ -43,8 +41,6 @@ class ProductosComponentesPcTest extends TestCase
             'codigo' => 'PC-INVALIDO',
             'categoria_id' => $categoria->id,
             'unidad' => 'pieza',
-            'precio' => 100,
-            'existencias' => 1,
             'tipo_componente_pc' => 'monitor',
         ])->assertSessionHasErrors('tipo_componente_pc');
     }
@@ -56,16 +52,12 @@ class ProductosComponentesPcTest extends TestCase
             'nombre' => 'Placa visible',
             'codigo' => 'MB-VISIBLE',
             'unidad' => 'pieza',
-            'precio' => 1000,
-            'existencias' => 1,
             'tipo_componente_pc' => Producto::TIPO_COMPONENTE_PLACA_MADRE,
         ]);
         Producto::create([
             'nombre' => 'Memoria oculta',
             'codigo' => 'RAM-OCULTA',
             'unidad' => 'pieza',
-            'precio' => 1000,
-            'existencias' => 1,
             'tipo_componente_pc' => Producto::TIPO_COMPONENTE_MEMORIA_RAM,
         ]);
 

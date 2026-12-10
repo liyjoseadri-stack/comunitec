@@ -19,8 +19,6 @@ class PcArmadasTest extends TestCase
             'nombre' => 'Placa B650',
             'codigo' => 'MB-PC-01',
             'unidad' => 'pieza',
-            'precio' => 3500,
-            'existencias' => 2,
             'tipo_componente_pc' => Producto::TIPO_COMPONENTE_PLACA_MADRE,
         ]);
 
@@ -39,7 +37,8 @@ class PcArmadasTest extends TestCase
         $this->get(route('inventario.pc-armadas.listado'))->assertOk()->assertSee('PC Oficina');
         $this->get(route('inventario.pc-armadas.detalle', $plantilla))
             ->assertOk()
-            ->assertSee('Placa B650');
+            ->assertSee('Placa B650')
+            ->assertDontSee('Precio actual');
         $this->get(route('inventario.pc-armadas.editar', $plantilla))->assertOk();
 
         $this->put(route('inventario.pc-armadas.actualizar', $plantilla), [

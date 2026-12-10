@@ -49,7 +49,7 @@ return new class extends Migration
             $tabla->string('marca')->nullable();
             $tabla->string('modelo')->nullable();
             $tabla->string('unidad');
-            $tabla->decimal('precio', 12, 2);
+            $tabla->decimal('precio', 12, 2)->nullable();
             $tabla->unsignedInteger('existencias')->default(0);
             $tabla->boolean('requiere_numero_serie')->default(false);
             $tabla->boolean('activo')->default(true);

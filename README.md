@@ -24,11 +24,11 @@ No guardar contraseñas en Git. Los usuarios se administran desde el módulo pro
 
 ## Reglas comerciales
 
-Las ventas se originan en una cotización aceptada y su conversión es manual. No hay pasarela de pago. Los precios incluyen IVA. Una cotización pendiente vence a los 15 días y una aceptada reserva piezas por 5 días.
+Las ventas se originan en una cotización aceptada y su conversión es manual. No hay pasarela de pago. La cantidad y el precio con IVA se capturan en cada partida de la cotización. El catálogo no tiene precio fijo ni stock: el abastecimiento se gestiona con el proveedor fuera del sistema. Una cotización pendiente vence a los 15 días hábiles y una aceptada tiene un plazo de entrega de 5 días hábiles.
 
 Al registrar la venta se elige efectivo, transferencia, tarjeta u otro y se asignan las series entregadas. La conversión no descuenta inventario de nuevo. La venta conserva copias históricas del cliente, responsable, partidas e importes aunque después cambien sus registros de origen.
 
-Modificar partidas de una aceptada libera sus reservas y la devuelve a Pendiente; debe aceptarse nuevamente. Los cambios inválidos conservan las reservas. Cancelar libera piezas. El comando `cotizaciones:vencer` procesa los vencimientos; requiere ejecutar el programador de Laravel para funcionar automáticamente.
+Modificar partidas de una aceptada la devuelve a Pendiente; debe aceptarse nuevamente. Los cambios inválidos no alteran el estado. Aceptar o cancelar no reserva ni descuenta stock. El comando `cotizaciones:vencer` procesa los vencimientos; requiere ejecutar el programador de Laravel para funcionar automáticamente.
 
 ## Idioma y compatibilidad
 

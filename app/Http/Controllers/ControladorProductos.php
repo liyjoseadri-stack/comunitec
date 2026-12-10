@@ -3,13 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Categoria;
-use App\Models\MovimientoExistencias;
 use App\Models\PiezaInventario;
 use App\Models\Producto;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -71,13 +68,7 @@ class ControladorProductos extends Controller
     public function mostrar(Producto $producto): View
     {
         return view('inventario.productos.detalle', [
-            'producto' => $producto->load([
-                'categoria',
-                'seriesVendidas.partidaVenta.venta',
-                'movimientosExistencias' => fn ($consulta) => $consulta
-                    ->with('responsable')
-                    ->latest('creado_en'),
-            ]),
+            'producto' => $producto->load('categoria', 'seriesVendidas.partidaVenta.venta'),
         ]);
     }
 
@@ -101,34 +92,7 @@ class ControladorProductos extends Controller
 
     public function actualizar(Request $solicitud, Producto $producto): RedirectResponse
     {
-        $datos = $this->datosValidados($solicitud, $producto);
-
-        DB::transaction(function () use ($solicitud, $producto, $datos): void {
-            $productoBloqueado = Producto::query()->lockForUpdate()->findOrFail($producto->id);
-            $existenciasAnteriores = $productoBloqueado->existencias;
-            $existenciasNuevas = (int) $datos['existencias'];
-            $cambiaExistencias = $existenciasAnteriores !== $existenciasNuevas;
-
-            $motivo = Validator::make($solicitud->only('motivo_existencias'), [
-                'motivo_existencias' => [Rule::requiredIf($cambiaExistencias), 'nullable', 'string', 'max:500'],
-            ], [
-                'motivo_existencias.required' => 'Explica el motivo del ajuste de existencias.',
-                'motivo_existencias.max' => 'El motivo no puede exceder 500 caracteres.',
-            ])->validate()['motivo_existencias'] ?? null;
-
-            $productoBloqueado->update($datos);
-
-            if ($cambiaExistencias) {
-                MovimientoExistencias::create([
-                    'producto_id' => $productoBloqueado->id,
-                    'usuario_id' => $solicitud->user()->id,
-                    'existencias_anteriores' => $existenciasAnteriores,
-                    'existencias_nuevas' => $existenciasNuevas,
-                    'motivo' => trim($motivo),
-                    'creado_en' => now(),
-                ]);
-            }
-        });
+        $producto->update($this->datosValidados($solicitud, $producto));
 
         return to_route('inventario.productos.detalle', $producto)->with('success', 'El producto fue actualizado.');
     }
@@ -158,8 +122,6 @@ class ControladorProductos extends Controller
             'marca' => ['nullable', 'string', 'max:255'],
             'modelo' => ['nullable', 'string', 'max:255'],
             'unidad' => ['required', 'string', 'max:50'],
-            'precio' => ['required', 'numeric', 'min:0'],
-            'existencias' => ['required', 'integer', 'min:0'],
             'requiere_numero_serie' => ['nullable', 'boolean'],
             'tipo_componente_pc' => ['nullable', Rule::in(Producto::tiposComponentesPc())],
         ]);

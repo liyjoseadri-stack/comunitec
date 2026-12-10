@@ -39,8 +39,6 @@ class Producto extends Model
         'marca',
         'modelo',
         'unidad',
-        'precio',
-        'existencias',
         'requiere_numero_serie',
         'tipo_componente_pc',
         'activo',
@@ -49,7 +47,6 @@ class Producto extends Model
     protected function casts(): array
     {
         return [
-            'precio' => 'decimal:2',
             'requiere_numero_serie' => 'boolean',
             'activo' => 'boolean',
         ];
@@ -115,10 +112,5 @@ class Producto extends Model
     public function partidasVenta()
     {
         return $this->hasMany(PartidaVenta::class, 'producto_id');
-    }
-
-    public function movimientosExistencias()
-    {
-        return $this->hasMany(MovimientoExistencias::class, 'producto_id');
     }
 }

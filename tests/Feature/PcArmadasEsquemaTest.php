@@ -52,8 +52,7 @@ class PcArmadasEsquemaTest extends TestCase
             'nombre' => 'Procesador de prueba',
             'codigo' => 'CPU-PC-01',
             'unidad' => 'pieza',
-            'precio' => 2500,
-            'existencias' => 3,
+
             'tipo_componente_pc' => Producto::TIPO_COMPONENTE_PROCESADOR,
         ]);
         $plantilla = PcArmada::create([

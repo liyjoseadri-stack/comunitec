@@ -34,8 +34,7 @@ class CotizacionesTest extends TestCase
             'nombre' => 'Laptop',
             'codigo' => 'LAP-01',
             'unidad' => 'pieza',
-            'precio' => 1000,
-            'existencias' => 10,
+
         ]);
 
         $this->actingAs($usuario)->postJson('/api/cotizaciones', [
@@ -285,7 +284,7 @@ class CotizacionesTest extends TestCase
         });
     }
 
-    public function test_aceptar_la_cotizacion_reserva_sus_piezas(): void
+    public function test_aceptar_la_cotizacion_fija_el_plazo_de_entrega(): void
     {
         $usuario = Usuario::factory()->create([
             'rol' => Usuario::ROL_COMERCIAL,
@@ -304,8 +303,7 @@ class CotizacionesTest extends TestCase
             'nombre' => 'Cámara',
             'codigo' => 'CAM-01',
             'unidad' => 'pieza',
-            'precio' => 500,
-            'existencias' => 2,
+
         ]);
         $cotizacion = Cotizacion::create([
             'folio' => 'COT-RESERVA-1',
@@ -326,10 +324,9 @@ class CotizacionesTest extends TestCase
         $this->actingAs($usuario)->post("/cotizaciones/{$cotizacion->id}/aceptar")->assertRedirect();
 
         $this->assertSame('aceptada', $cotizacion->fresh()->estado);
-        $this->assertSame(1, $articulo->fresh()->existencias);
     }
 
-    public function test_la_aceptacion_se_bloquea_con_alerta_si_faltan_piezas(): void
+    public function test_la_aceptacion_no_depende_de_existencias(): void
     {
         $usuario = Usuario::factory()->create([
             'rol' => Usuario::ROL_COMERCIAL,
@@ -348,8 +345,7 @@ class CotizacionesTest extends TestCase
             'nombre' => 'Router',
             'codigo' => 'ROU-01',
             'unidad' => 'pieza',
-            'precio' => 500,
-            'existencias' => 0,
+
         ]);
         $cotizacion = Cotizacion::create([
             'folio' => 'COT-RESERVA-2',
@@ -369,12 +365,12 @@ class CotizacionesTest extends TestCase
 
         $this->actingAs($usuario)->post("/cotizaciones/{$cotizacion->id}/aceptar")
             ->assertRedirect()
-            ->assertSessionHas('error', 'No hay piezas disponibles suficientes para aceptar la cotización.');
+            ->assertSessionHas('success');
 
-        $this->assertSame('pendiente', $cotizacion->fresh()->estado);
+        $this->assertSame('aceptada', $cotizacion->fresh()->estado);
     }
 
-    public function test_cancelar_una_aceptada_libera_las_reservas(): void
+    public function test_cancelar_una_aceptada(): void
     {
         $usuario = Usuario::factory()->create([
             'rol' => Usuario::ROL_COMERCIAL,
@@ -393,8 +389,7 @@ class CotizacionesTest extends TestCase
             'nombre' => 'Monitor',
             'codigo' => 'MON-01',
             'unidad' => 'pieza',
-            'precio' => 500,
-            'existencias' => 0,
+
         ]);
         $cotizacion = Cotizacion::create([
             'folio' => 'COT-LIBERAR-1',
@@ -415,10 +410,9 @@ class CotizacionesTest extends TestCase
         $this->actingAs($usuario)->post("/cotizaciones/{$cotizacion->id}/cancelar")->assertRedirect();
 
         $this->assertSame('cancelada', $cotizacion->fresh()->estado);
-        $this->assertSame(1, $articulo->fresh()->existencias);
     }
 
-    public function test_el_comando_cancela_aceptadas_vencidas_y_libera_piezas(): void
+    public function test_el_comando_cancela_aceptadas_fuera_del_plazo_de_entrega(): void
     {
         $usuario = Usuario::factory()->create();
         $cliente = Cliente::create([
@@ -435,8 +429,7 @@ class CotizacionesTest extends TestCase
             'nombre' => 'Teclado',
             'codigo' => 'TEC-01',
             'unidad' => 'pieza',
-            'precio' => 300,
-            'existencias' => 0,
+
         ]);
         $cotizacion = Cotizacion::create([
             'folio' => 'COT-VENCER-1',
@@ -458,10 +451,9 @@ class CotizacionesTest extends TestCase
         $this->artisan('cotizaciones:vencer')->assertExitCode(0);
 
         $this->assertSame('cancelada', $cotizacion->fresh()->estado);
-        $this->assertSame(1, $articulo->fresh()->existencias);
     }
 
-    public function test_el_borrador_advierte_faltantes_sin_bloquear_su_creacion(): void
+    public function test_el_borrador_no_muestra_advertencias_de_existencias(): void
     {
         $usuario = Usuario::factory()->create([
             'rol' => Usuario::ROL_COMERCIAL,
@@ -480,8 +472,7 @@ class CotizacionesTest extends TestCase
             'nombre' => 'Switch',
             'codigo' => 'SWI-01',
             'unidad' => 'pieza',
-            'precio' => 500,
-            'existencias' => 0,
+
         ]);
         $cotizacion = Cotizacion::create([
             'folio' => 'COT-AVISO-1',
@@ -501,11 +492,11 @@ class CotizacionesTest extends TestCase
 
         $this->actingAs($usuario)->get("/cotizaciones/{$cotizacion->id}")
             ->assertOk()
-            ->assertSee('Advertencia de inventario')
-            ->assertSee('Switch: se cotizaron 2 piezas y hay 0 disponibles.');
+            ->assertSee('Switch')
+            ->assertDontSee('Advertencia de inventario');
     }
 
-    public function test_una_partida_de_catalogo_toma_el_precio_desde_el_servidor(): void
+    public function test_una_partida_de_catalogo_usa_el_precio_capturado_en_la_cotizacion(): void
     {
         $usuario = Usuario::factory()->create([
             'rol' => Usuario::ROL_COMERCIAL,
@@ -524,8 +515,7 @@ class CotizacionesTest extends TestCase
             'nombre' => 'Equipo de cómputo',
             'codigo' => 'EQ-PROTEGIDO',
             'unidad' => 'pieza',
-            'precio' => 1250,
-            'existencias' => 1,
+
         ]);
         $cotizacion = Cotizacion::create([
             'folio' => 'COT-PRECIO-SERVIDOR',
@@ -541,6 +531,7 @@ class CotizacionesTest extends TestCase
             'producto_id' => $articulo->id,
             'descripcion' => 'Equipo para el área administrativa',
             'cantidad' => 2,
+            'precio_unitario' => 1250,
         ])->assertRedirect();
 
         $this->assertDatabaseHas('partidas_cotizacion', [

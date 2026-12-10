@@ -73,7 +73,7 @@ class ServicioCreacionCotizacion
         $elemento = $esProducto
             ? Producto::where('activo', true)->findOrFail($item['producto_id'])
             : Servicio::where('activo', true)->findOrFail($item['servicio_id']);
-        $precio = (float) $elemento->precio;
+        $precio = (float) $item['precio_unitario'];
         $descuento = (float) $item['porcentaje_descuento'];
         $subtotal = CalculosCotizacion::descontar((float) $item['cantidad'] * $precio, $descuento);
 

@@ -25,7 +25,7 @@ Esta guía describe la configuración de la versión actual de Comunitec. Los co
 | `QUEUE_CONNECTION` | `sync`, como en la versión actual; el correo se procesa en la solicitud o en el comando programado. |
 | `MAIL_MAILER` | `smtp`, con transporte y remitente autorizados. |
 
-No sustituir una `APP_KEY` existente al desplegar: afectaría sesiones y datos cifrados. Guardar una copia privada recuperable junto con la configuración necesaria para restauración. Las variables `USUARIO_ADMIN_*` solo se usan para el alta inicial mediante el seeder; si se utiliza, suministrarlas de forma privada y retirar la contraseña de aprovisionamiento después. No ejecutar seeders rutinariamente sobre una base con operaciones.
+No sustituir una `APP_KEY` existente al desplegar: afectaría sesiones y datos cifrados. Guardar una copia privada recuperable junto con la configuración necesaria para restauración. Las cuentas administrativas deben crearse mediante el procedimiento operativo autorizado y nunca incluir credenciales en el repositorio.
 
 El almacenamiento de sesiones y caché debe ser persistente y accesible por los procesos web y programados. Para varias instancias, resolver primero el almacenamiento compartido de sesiones, caché y bloqueos; los archivos locales independientes no comparten el límite de intentos. Esta guía no cambia la arquitectura actual de una instancia.
 
@@ -59,6 +59,16 @@ php artisan up
 
 Los recursos pueden compilarse en el entorno de construcción y distribuirse junto con la versión. No usar `composer setup` para actualizar producción: automatiza tareas de instalación inicial, incluida la generación de clave. Tras modificar `.env`, regenerar la caché de configuración; los procesos que siguen vivos deben reiniciarse mediante el gestor del servidor. Si un comando falla, mantener el mantenimiento hasta corregirlo o aplicar la reversión. Reanudar el scheduler al terminar y revisar el acceso y las páginas principales.
 
+### Actualización al catálogo sin stock ni precios fijos
+
+La migración `2026_12_09_000001_retirar_existencias_y_precios_del_catalogo` elimina tres columnas del catálogo: `productos.precio`, `productos.existencias` y `servicios.precio`. No requiere reconstruir la base ni elimina clientes, cotizaciones, ventas, líneas de detalle, series ni movimientos históricos. Cada partida conserva su propia cantidad y precio unitario.
+
+1. Antes de actualizar, respaldar la base en una ubicación privada y verificar la restauración del respaldo en una copia aislada. Probar ahí la versión nueva y comparar los importes y cantidades de cotizaciones y ventas históricas. Las pruebas SQLite requieren 3.35.5 o posterior para eliminar las columnas sin reconstruir las tablas.
+2. Para el cambio en producción, detener los procesos de la versión anterior y mantener el sistema en mantenimiento mientras se migra. El código anterior ya no es compatible con las columnas retiradas. Si MySQL confirma solo parte del cambio, mantener el mantenimiento y revisar el error antes de reintentar. La migración omite las columnas que ya no existan.
+3. Comprobar que se puedan cotizar productos y servicios sin stock, introduciendo cantidad y precio por partida, y que los importes históricos y las series sigan consultables. Después, habilitar usuarios y reanudar el scheduler.
+
+La reversión estructural vuelve a crear las columnas con precio de producto nulo, existencias en cero y precio de servicio en cero. No recupera los valores retirados. Si la versión anterior necesita esos datos, seguir el procedimiento de recuperación con el respaldo verificado y una decisión operativa explícita sobre las operaciones registradas después de la copia.
+
 ## Scheduler y correo
 
 Configurar un único disparador del sistema operativo que ejecute cada minuto, con la ruta absoluta de PHP y la carpeta correcta de la aplicación:
@@ -69,7 +79,7 @@ php artisan schedule:run
 
 En Windows puede utilizarse el Programador de tareas; en otros servidores, su programador equivalente. Usar una cuenta con acceso a configuración, base, caché y registros. Conservar la salida de errores en una ubicación privada y comprobar que el disparador realmente se ejecuta. `schedule:list` solo comprueba la programación, no ejecuta los trabajos.
 
-Actualmente `routes/console.php` programa `cotizaciones:recordar-vencimiento` a las 08:00 y `cotizaciones:vencer` a las 08:10, ambos con `withoutOverlapping()` y la zona `SCHEDULE_TIMEZONE`. El valor predeterminado es `America/Mexico_City`, por lo que se ejecutan a esas horas locales; las fechas persistidas y la zona general de Laravel continúan en UTC. `schedule:list` puede representar la expresión convertida a UTC, por ejemplo 14:00 UTC cuando Chiapas está en UTC-6. El primer trabajo puede enviar correos y el segundo cambia estados y libera inventario; no ejecutar `schedule:run` como una simple comprobación en una base operativa. No borrar la caché de bloqueos mientras los comandos estén ejecutándose.
+Actualmente `routes/console.php` programa `cotizaciones:recordar-vencimiento` a las 08:00 y `cotizaciones:vencer` a las 08:10, ambos con `withoutOverlapping()` y la zona `SCHEDULE_TIMEZONE`. El valor predeterminado es `America/Mexico_City`, por lo que se ejecutan a esas horas locales; las fechas persistidas y la zona general de Laravel continúan en UTC. `schedule:list` puede representar la expresión convertida a UTC, por ejemplo 14:00 UTC cuando Chiapas está en UTC-6. El primer trabajo puede enviar correos y el segundo cambia los estados al vencer la vigencia o el plazo de entrega; no ejecutar `schedule:run` como una simple comprobación en una base operativa. No borrar la caché de bloqueos mientras los comandos estén ejecutándose.
 
 ### Política de idempotencia y recuperación de correo
 

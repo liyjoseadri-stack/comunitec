@@ -37,7 +37,7 @@ class CategoriasTest extends TestCase
         $categoria = Categoria::create(['nombre' => 'Redes']);
         Producto::create([
             'categoria_id' => $categoria->id,  'nombre' => 'Switch',
-            'codigo' => 'SW-CAT', 'unidad' => 'pieza', 'precio' => 1000, 'existencias' => 3,
+            'codigo' => 'SW-CAT', 'unidad' => 'pieza',
         ]);
 
         $this->actingAs($usuario)->get("/inventario/categorias/{$categoria->id}")

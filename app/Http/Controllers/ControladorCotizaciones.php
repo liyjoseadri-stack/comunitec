@@ -13,7 +13,7 @@ use App\Rules\NumeroFinito;
 use App\Services\ResultadoEnvioManualCotizacion;
 use App\Services\ServicioCreacionCotizacion;
 use App\Services\ServicioEnvioManualCotizacion;
-use App\Services\ServicioInventarioCotizacion;
+use App\Services\ServicioEstadoCotizacion;
 use App\Support\CalculosCotizacion;
 use App\Support\PlazosHabiles;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -23,7 +23,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
-use RuntimeException;
 
 class ControladorCotizaciones extends Controller
 {
@@ -79,7 +78,6 @@ class ControladorCotizaciones extends Controller
                     'codigo' => $producto->codigo,
                     'categoria' => $producto->categoria?->nombre,
                     'descripcion' => $producto->descripcion,
-                    'precio' => (float) $producto->precio,
                     'tipo_componente_pc' => $producto->tipo_componente_pc,
                 ])->concat($servicios->map(fn (Servicio $servicio): array => [
                     'id' => $servicio->id,
@@ -88,7 +86,6 @@ class ControladorCotizaciones extends Controller
                     'codigo' => $servicio->codigo,
                     'categoria' => $servicio->categoria?->nombre,
                     'descripcion' => $servicio->descripcion,
-                    'precio' => (float) $servicio->precio,
                 ]))->values(),
                 'pcArmadas' => $pcArmadas->map(fn (PcArmada $pcArmada): array => [
                     'id' => $pcArmada->id,
@@ -100,7 +97,6 @@ class ControladorCotizaciones extends Controller
                         'tipo_etiqueta' => Producto::etiquetaTipoComponentePc($componente->tipo_componente_pc),
                         'nombre' => $componente->producto->nombre,
                         'codigo' => $componente->producto->codigo,
-                        'precio' => (float) $componente->producto->precio,
                         'cantidad' => $componente->cantidad,
                     ])->values(),
                 ])->values(),
@@ -114,21 +110,6 @@ class ControladorCotizaciones extends Controller
     public function mostrar(Cotizacion $cotizacion): View
     {
         $cotizacion->load('cliente', 'partidas.producto', 'partidas.servicio', 'partidas.configuracionPc', 'configuracionesPc', 'enviosCorreo.usuario', 'venta');
-        $productos = $cotizacion->partidas->where('tipo', PartidaCotizacion::TIPO_PRODUCTO)->groupBy('producto_id');
-        $disponibles = Producto::whereIn('id', $productos->keys())
-            ->pluck('existencias', 'id');
-        $faltantes = $productos
-            ->map(function ($partidas, $articulo) use ($disponibles): array {
-                return [
-
-                    'descripcion' => $partidas->first()->descripcion,
-
-                    'solicitado' => (int) $partidas->sum('cantidad'),
-
-                    'disponible' => (int) ($disponibles[$articulo] ?? 0),
-
-                ];
-            })->filter(fn ($faltante) => $faltante['solicitado'] > $faltante['disponible']);
 
         return view('cotizaciones.detalle', [
             'cotizacion' => $cotizacion,
@@ -143,7 +124,6 @@ class ControladorCotizaciones extends Controller
                 ->where('activo', true)
                 ->orderBy('nombre')
                 ->get(),
-            'faltantes' => $faltantes,
         ]);
     }
 
@@ -211,7 +191,7 @@ class ControladorCotizaciones extends Controller
 
     public function cancelar(Cotizacion $cotizacion): RedirectResponse
     {
-        $liberoPiezas = DB::transaction(function () use ($cotizacion): bool {
+        DB::transaction(function () use ($cotizacion): void {
             $actual = Cotizacion::whereKey($cotizacion->id)->lockForUpdate()->firstOrFail();
             abort_if($actual->venta()->exists(), 422, 'Una cotización convertida en venta ya no puede cancelarse.');
             abort_unless(in_array($actual->estado, [
@@ -221,30 +201,25 @@ class ControladorCotizaciones extends Controller
             ], true), 422, 'El estado actual de la cotización no permite cancelarla.');
 
             if ($actual->estado === Cotizacion::ESTADO_ACEPTADA) {
-                return app(ServicioInventarioCotizacion::class)->liberar($actual);
+                app(ServicioEstadoCotizacion::class)->cancelarAceptada($actual);
+
+                return;
             }
 
             $actual->update([
                 'estado' => Cotizacion::ESTADO_CANCELADA,
             ]);
 
-            return false;
         });
 
-        return back()->with('success', $liberoPiezas
-            ? 'La cotización fue cancelada y las piezas se liberaron.'
-            : 'La cotización fue cancelada.');
+        return back()->with('success', 'La cotización fue cancelada.');
     }
 
-    public function aceptar(Cotizacion $cotizacion, ServicioInventarioCotizacion $inventario): RedirectResponse
+    public function aceptar(Cotizacion $cotizacion, ServicioEstadoCotizacion $estados): RedirectResponse
     {
-        try {
-            $inventario->reservar($cotizacion);
-        } catch (RuntimeException) {
-            return back()->with('error', 'No hay piezas disponibles suficientes para aceptar la cotización.');
-        }
+        $estados->aceptar($cotizacion);
 
-        return back()->with('success', 'La cotización fue aceptada y las piezas quedaron reservadas por 5 días.');
+        return back()->with('success', 'La cotización fue aceptada. El plazo de entrega es de 5 días hábiles.');
     }
 
     public function guardarCompleta(
@@ -328,7 +303,7 @@ class ControladorCotizaciones extends Controller
             }
 
             if ($cotizacion->estado === Cotizacion::ESTADO_ACEPTADA) {
-                app(ServicioInventarioCotizacion::class)->liberarParaEdicion($cotizacion);
+                app(ServicioEstadoCotizacion::class)->reabrirParaEdicion($cotizacion);
             }
             $cotizacion->total = CalculosCotizacion::descontar(
                 $cotizacion->partidas()->sum('subtotal'),
