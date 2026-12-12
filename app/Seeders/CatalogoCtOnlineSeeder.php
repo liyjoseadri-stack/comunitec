@@ -7,38 +7,13 @@ use App\Models\Producto;
 use App\Models\Servicio;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 class CatalogoCtOnlineSeeder extends Seeder
 {
-    private const ARCHIVO = 'catalogo-ct-online.csv';
-
-    private const SECCIONES = [
-        'hardware' => 'Hardware',
-        'software' => 'Software',
-        'soluciones' => 'Soluciones',
-    ];
-
     public function run(): void
     {
-        $archivo = Storage::disk('local')->readStream(self::ARCHIVO);
-        $verificarSecciones = is_resource($archivo);
-
-        if (! $verificarSecciones) {
-            $ruta = database_path('seeders/data/'.self::ARCHIVO);
-            $archivo = is_readable($ruta) ? fopen($ruta, 'rb') : false;
-        }
-
-        if (! is_resource($archivo)) {
-            throw new RuntimeException('No se encontró el CSV del catálogo de CT Online en database/seeders/data.');
-        }
-
-        try {
-            $registros = $this->leerRegistros($archivo, $verificarSecciones);
-        } finally {
-            fclose($archivo);
-        }
+        $registros = $this->leerRegistros();
 
         $nuevos = DB::transaction(function () use ($registros): int {
             $categorias = [];
@@ -52,9 +27,7 @@ class CatalogoCtOnlineSeeder extends Seeder
                     continue;
                 }
 
-                $categoriaId = $categoria === null
-                    ? null
-                    : ($categorias[$categoria] ??= Categoria::firstOrCreate(['nombre' => $categoria])->id);
+                $categoriaId = $categorias[$categoria] ??= Categoria::firstOrCreate(['nombre' => $categoria])->id;
 
                 $registro = $modelo::firstOrCreate(
                     ['codigo' => $sku],
@@ -73,116 +46,68 @@ class CatalogoCtOnlineSeeder extends Seeder
         $this->command?->info("CT Online: {$nuevos} registros nuevos y {$existentes} existentes sin cambios.");
     }
 
-    /** @param resource $archivo */
-    private function leerRegistros($archivo, bool $verificarSecciones): array
+    private function leerRegistros(): array
     {
-        $encabezados = fgetcsv($archivo, escape: '');
+        $datos = require database_path('seeders/data/catalogo-ct-online.php');
+        $campos = ['tipo', 'sku', 'nombre', 'familia', 'marca', 'modelo', 'descripcion', 'unidad', 'tipo_componente_pc', 'fuente'];
 
-        if ($encabezados === false) {
-            throw new RuntimeException('El CSV del catálogo de CT Online está vacío.');
-        }
-
-        $encabezados[0] = preg_replace('/^\xEF\xBB\xBF/', '', (string) $encabezados[0]);
-        $encabezados = array_map(static fn ($valor) => strtolower(trim((string) $valor)), $encabezados);
-
-        $requeridos = $verificarSecciones
-            ? ['seccion', 'tipo', 'sku', 'nombre']
-            : ['tipo', 'sku', 'nombre', 'familia', 'unidad'];
-
-        if (count(array_unique($encabezados)) !== count($encabezados)
-            || array_diff($requeridos, $encabezados) !== []) {
-            throw new RuntimeException('El CSV requiere encabezados únicos: '.implode(', ', $requeridos).'.');
+        if (($datos['campos'] ?? null) !== $campos || empty($datos['registros'])) {
+            throw new RuntimeException('Los datos de la semilla de CT Online no tienen el formato esperado.');
         }
 
         $registros = [];
-        $seccionesEncontradas = [];
-        $numero = 1;
-
-        while (($valores = fgetcsv($archivo, escape: '')) !== false) {
-            $numero++;
-            if ($valores === [null]) {
-                continue;
+        foreach ($datos['registros'] as $indice => $valores) {
+            $numero = $indice + 1;
+            if (count($valores) !== count($campos)) {
+                throw new RuntimeException("Registro {$numero}: faltan campos de la semilla.");
             }
 
-            if (count($valores) !== count($encabezados)) {
-                throw new RuntimeException("Registro CSV {$numero}: el número de columnas no coincide.");
-            }
-
-            $fila = array_combine($encabezados, array_map(static fn ($valor) => trim((string) $valor), $valores));
-            $seccion = self::SECCIONES[strtolower($fila['seccion'] ?? '')] ?? null;
-
-            if ($verificarSecciones && $seccion === null) {
-                continue;
-            }
-
+            $fila = array_combine($campos, $valores);
             $sku = strtoupper($this->campo($fila, 'sku', 255, $numero) ?? '');
-            if ($sku === '') {
-                throw new RuntimeException("Registro CSV {$numero}: se requiere el SKU de CT Online.");
+            if ($sku === '' || isset($registros[$sku])) {
+                throw new RuntimeException("Registro {$numero}: SKU vacío o repetido en la semilla.");
             }
 
-            $registro = $this->normalizarRegistro($fila, $seccion, $numero);
-
-            if (isset($registros[$sku]) && $registros[$sku] !== $registro) {
-                throw new RuntimeException("Registro CSV {$numero}: SKU repetido con datos distintos.");
-            }
-
-            if ($seccion !== null) {
-                $seccionesEncontradas[$seccion] = true;
-            }
-            $registros[$sku] = $registro;
-        }
-
-        $faltantes = array_diff(self::SECCIONES, array_keys($seccionesEncontradas));
-        if ($verificarSecciones && $faltantes !== []) {
-            throw new RuntimeException('El CSV no incluye registros de: '.implode(', ', $faltantes).'.');
-        }
-
-        if ($registros === []) {
-            throw new RuntimeException('El CSV del catálogo de CT Online no contiene registros.');
+            $registros[$sku] = $this->normalizarRegistro($fila, $numero);
         }
 
         return $registros;
     }
 
-    private function normalizarRegistro(array $fila, ?string $seccion, int $numero): array
+    private function normalizarRegistro(array $fila, int $numero): array
     {
         $tipo = strtolower($fila['tipo']);
         $nombre = $this->campo($fila, 'nombre', 255, $numero);
 
         if ($nombre === null || ! in_array($tipo, ['producto', 'servicio'], true)) {
-            throw new RuntimeException("Registro CSV {$numero}: se requiere un nombre y un tipo producto o servicio.");
+            throw new RuntimeException("Registro {$numero}: se requiere un nombre y un tipo producto o servicio.");
         }
 
         $categoria = $this->campo($fila, 'familia', 255, $numero);
-        $unidadPredeterminada = match (true) {
-            $tipo === 'servicio' => 'servicio',
-            $seccion === 'Software' => 'licencia',
-            default => 'pieza',
-        };
+        $unidad = $this->campo($fila, 'unidad', 50, $numero);
+
+        if ($categoria === null || $unidad === null) {
+            throw new RuntimeException("Registro {$numero}: se requiere una categoría y una unidad.");
+        }
 
         $atributos = [
             'nombre' => $nombre,
             'descripcion' => $this->campo($fila, 'descripcion', 2000, $numero),
-            'unidad' => $this->campo($fila, 'unidad', 50, $numero) ?? $unidadPredeterminada,
+            'unidad' => $unidad,
         ];
 
         if ($tipo === 'producto') {
             $tipoComponente = $fila['tipo_componente_pc'] ?? '';
-            $requiereSerie = $fila['requiere_numero_serie'] ?? '';
 
             if ($tipoComponente !== '' && ! in_array($tipoComponente, Producto::tiposComponentesPc(), true)) {
-                throw new RuntimeException("Registro CSV {$numero}: el tipo de componente de PC no es válido.");
-            }
-
-            if (! in_array($requiereSerie, ['', '0', '1'], true)) {
-                throw new RuntimeException("Registro CSV {$numero}: el indicador de número de serie debe ser 0 o 1.");
+                throw new RuntimeException("Registro {$numero}: el tipo de componente de PC no es válido.");
             }
 
             $atributos += [
                 'marca' => $this->campo($fila, 'marca', 255, $numero),
                 'modelo' => $this->campo($fila, 'modelo', 255, $numero),
                 'tipo_componente_pc' => $tipoComponente !== '' ? $tipoComponente : null,
-                'requiere_numero_serie' => $requiereSerie === '1',
+                'requiere_numero_serie' => false,
             ];
         }
 
@@ -194,7 +119,7 @@ class CatalogoCtOnlineSeeder extends Seeder
         $valor = $fila[$clave] ?? '';
 
         if (! mb_check_encoding($valor, 'UTF-8') || mb_strlen($valor, 'UTF-8') > $maximo) {
-            throw new RuntimeException("Registro CSV {$numero}: {$clave} debe estar en UTF-8 y tener hasta {$maximo} caracteres.");
+            throw new RuntimeException("Registro {$numero}: {$clave} debe estar en UTF-8 y tener hasta {$maximo} caracteres.");
         }
 
         return $valor !== '' ? $valor : null;
