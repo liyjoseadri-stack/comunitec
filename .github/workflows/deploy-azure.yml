@@ -2,16 +2,12 @@
 name: Desplegar ComunTec en Azure
 
 on:
-  push:
-    branches:
-      - main
-
   workflow_dispatch:
     inputs:
-      seeder:
-        description: "Seeder opcional (ej. CategoriasSeeder). Dejar vacío para no ejecutar."
-        required: false
-        type: string
+      solo_diagnostico:
+        description: "Verificar destino y requisitos sin desplegar ni cambiar datos."
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -22,6 +18,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
     steps:
@@ -29,12 +26,14 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Preparar Node.js
+        if: inputs.solo_diagnostico == false
         uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: npm
 
       - name: Compilar frontend
+        if: inputs.solo_diagnostico == false
         run: |
           npm ci
           npm run build
@@ -73,7 +72,54 @@ jobs:
           fi
           chmod 600 ~/.ssh/known_hosts
 
+      - name: Diagnosticar comunitec sin modificar Azure
+        if: inputs.solo_diagnostico
+        env:
+          SSH_HOST: ${{ secrets.AZURE_HOST }}
+          SSH_USER: ${{ secrets.AZURE_USER }}
+        run: |
+          ssh -o BatchMode=yes -i ~/.ssh/id_ed25519 "$SSH_USER@$SSH_HOST" 'bash -se' <<'REMOTE'
+          set -euo pipefail
+          cd /var/www/comunitec
+          command -v mysql >/dev/null
+          command -v mysqldump >/dev/null
+          test -x /home/comunitec/respaldo-mysql.sh
+
+          if ! php >/dev/null 2>&1 <<'PHP'
+          <?php
+          require 'vendor/autoload.php';
+          $app = require 'bootstrap/app.php';
+
+          try {
+              $app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+              $db = $app->make('db')->connection();
+              if ($db->getDriverName() !== 'mysql'
+                  || $db->selectOne('SELECT DATABASE() AS esquema', [], false)->esquema !== 'comunitec') {
+                  throw new \RuntimeException('Esquema no autorizado.');
+              }
+
+              $administradores = $db->table('usuarios')->useWritePdo()
+                  ->where('rol', 'administrador')->where('activo', true)->pluck('contrasena');
+              $recuperables = $administradores->filter(
+                  static fn (string $hash): bool => password_get_info($hash)['algo'] !== null
+              )->count();
+
+              if ($recuperables === 0) {
+                  exit(1);
+              }
+          } catch (\Throwable $error) {
+              exit(1);
+          }
+          PHP
+          then
+            echo "No se pudieron verificar el esquema y el acceso administrativo."
+            exit 1
+          fi
+          echo "Destino MySQL comunitec y cuenta administradora activa verificados; no se modificaron datos."
+          REMOTE
+
       - name: Enviar frontend a Azure
+        if: inputs.solo_diagnostico == false
         env:
           SSH_HOST: ${{ secrets.AZURE_HOST }}
           SSH_USER: ${{ secrets.AZURE_USER }}
@@ -83,36 +129,41 @@ jobs:
             "$SSH_USER@$SSH_HOST:/tmp/comunitec-build.tar.gz"
 
       - name: Actualizar Laravel y base de datos
+        if: inputs.solo_diagnostico == false
         env:
           SSH_HOST: ${{ secrets.AZURE_HOST }}
           SSH_USER: ${{ secrets.AZURE_USER }}
-          SEEDER: ${{ inputs.seeder }}
         run: |
-          if [[ -n "$SEEDER" && ! "$SEEDER" =~ ^[A-Za-z][A-Za-z0-9_]*$ ]]; then
-            echo "Nombre de seeder no válido"
+          set -euo pipefail
+          if [[ ! "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "El SHA de despliegue no es válido."
             exit 1
           fi
-          SEEDER_B64=$(printf '%s' "$SEEDER" | base64 -w0)
+
           ssh -i ~/.ssh/id_ed25519 "$SSH_USER@$SSH_HOST" \
-            "bash -se -- '$SEEDER_B64'" <<'REMOTE'
+            "bash -se -- '$GITHUB_SHA'" <<'REMOTE'
           set -euo pipefail
-          SEEDER=$(printf '%s' "${1:-}" | base64 -d)
+          SHA_DESPLIEGUE="$1"
 
           cd /var/www/comunitec
 
-          echo "Respaldando base de datos..."
-          /home/comunitec/respaldo-mysql.sh
+          echo "Verificando la versión a desplegar..."
+          test "$(git branch --show-current)" = main
+          git diff --quiet HEAD
+          git fetch origin main
+          git merge-base --is-ancestor "$SHA_DESPLIEGUE" FETCH_HEAD
+          git merge-base --is-ancestor HEAD "$SHA_DESPLIEGUE"
+          tar -tzf /tmp/comunitec-build.tar.gz >/dev/null
 
           echo "Activando mantenimiento..."
           php artisan down
 
-          cleanup() {
-            php artisan up || true
-          }
-          trap cleanup EXIT
+          echo "Respaldando base de datos..."
+          /home/comunitec/respaldo-mysql.sh
 
           echo "Actualizando código..."
-          git pull --ff-only origin main
+          git merge --ff-only "$SHA_DESPLIEGUE"
+          test "$(git rev-parse HEAD)" = "$SHA_DESPLIEGUE"
 
           echo "Actualizando dependencias..."
           composer install \
@@ -121,24 +172,22 @@ jobs:
             --optimize-autoloader \
             --no-interaction
 
+          echo "Aplicando migraciones pendientes..."
+          php artisan config:clear
+          php artisan migrate --force
+
+          echo "Cargando el catálogo de CT Online..."
+          php artisan db:seed --class='App\Seeders\CatalogoCtOnlineSeeder' --force
+
           echo "Publicando frontend..."
           tar -xzf /tmp/comunitec-build.tar.gz -C public
           rm -f /tmp/comunitec-build.tar.gz
 
-          echo "Ejecutando migraciones..."
-          php artisan migrate --force
+          echo "Reconstruyendo cachés de la versión..."
+          php artisan config:cache
+          php artisan route:cache
+          php artisan view:cache
 
-          if [ -n "$SEEDER" ]; then
-            if [[ ! "$SEEDER" =~ ^[A-Za-z][A-Za-z0-9_]*$ ]]; then
-              echo "Nombre de seeder no válido"
-              exit 1
-            fi
-            echo "Ejecutando seeder: $SEEDER"
-            php artisan db:seed --class="$SEEDER" --force
-          fi
-
-          echo "Limpiando cachés..."
-          php artisan optimize:clear
-
+          php artisan up
           echo "Despliegue terminado."
           REMOTE
