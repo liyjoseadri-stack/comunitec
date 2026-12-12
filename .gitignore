@@ -52,8 +52,13 @@ Desktop.ini
 /.jury/
 /.superpowers/
 
-# Archivos locales de trabajo y trazas de IA
+# Documentación histórica y archivos de trabajo locales
 /AGENTS.md
+/tasks/
+/docs/entrega-7-plan-de-cierre.md
+/docs/diagramas/generar_modelo_bd.py
+/docs/diagramas/modelo-entidad-relacion-comunitec.png
+/docs/diagramas/modelo-entidad-relacion-comunitec-legible.png
 /docs/SEGUIMIENTO-3.md
 /docs/superpowers/
 /docs/verificacion/
@@ -62,4 +67,8 @@ Desktop.ini
 /codex-clipboard-*
 /captura-*
 /screenshot-*
+
+# Recursos gráficos descartados
+/public/favicon.ico
 /public/images/nube-comunitec-blanca.svg
+/public/images/nube-comunitec-marca-agua.png
