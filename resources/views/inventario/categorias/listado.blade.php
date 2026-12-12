@@ -40,7 +40,7 @@
                 <tbody>
                     @forelse ($categorias as $categoria)
                         <tr>
-                            <th scope="row" data-etiqueta="Nombre"><strong>{{ $categoria->nombre }}</strong></th>
+                            <th scope="row" data-etiqueta="Nombre"><strong>{{ $categoria->nombreVisible() }}</strong></th>
                             <td data-etiqueta="Artículos"><strong>{{ number_format($categoria->productos_count + $categoria->servicios_count) }}</strong></td>
                             <td data-etiqueta="Estado"><x-insignia-estado :estado="$categoria->activo ? 'activa' : 'inactiva'" /></td>
                             <td data-etiqueta="Acciones" class="acciones-tabla">
@@ -50,7 +50,7 @@
                                     <form method="POST" action="{{ route('inventario.categorias.estado', $categoria) }}"
                                         @if ($categoria->activo)
                                             data-confirmar data-confirmar-titulo="Desactivar categoría"
-                                            data-confirmar-mensaje="{{ $categoria->nombre }} dejará de estar disponible para seleccionar al crear o editar productos y servicios."
+                                            data-confirmar-mensaje="{{ $categoria->nombreVisible() }} dejará de estar disponible para seleccionar al crear o editar productos y servicios."
                                             data-confirmar-etiqueta="Desactivar"
                                         @endif
                                     >

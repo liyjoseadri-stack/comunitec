@@ -23,6 +23,11 @@ class Categoria extends Model
         ];
     }
 
+    public function nombreVisible(): string
+    {
+        return preg_replace('/\A(?:Hardware|Software|Soluciones)\h*\/\h*(?=\S)/iu', '', $this->nombre) ?? $this->nombre;
+    }
+
     public function productos()
     {
         return $this->hasMany(Producto::class, 'categoria_id');

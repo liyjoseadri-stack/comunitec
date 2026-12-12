@@ -9,7 +9,7 @@
         <div class="encabezado-seccion encabezado-seccion--acciones">
             <div>
                 <p class="ceja-seccion">Organización del catálogo</p>
-                <h2 id="titulo-editar-categoria">Editar {{ $categoria->nombre }}</h2>
+                <h2 id="titulo-editar-categoria">Editar {{ $categoria->nombreVisible() }}</h2>
                 <p>El cambio se reflejará en todos los productos y servicios relacionados.</p>
             </div>
             <div class="grupo-acciones">

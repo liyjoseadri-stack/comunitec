@@ -76,7 +76,7 @@ class ControladorCotizaciones extends Controller
                     'tipo' => PartidaCotizacion::TIPO_PRODUCTO,
                     'nombre' => $producto->nombre,
                     'codigo' => $producto->codigo,
-                    'categoria' => $producto->categoria?->nombre,
+                    'categoria' => $producto->categoria?->nombreVisible(),
                     'descripcion' => $producto->descripcion,
                     'tipo_componente_pc' => $producto->tipo_componente_pc,
                 ])->concat($servicios->map(fn (Servicio $servicio): array => [
@@ -84,7 +84,7 @@ class ControladorCotizaciones extends Controller
                     'tipo' => PartidaCotizacion::TIPO_SERVICIO,
                     'nombre' => $servicio->nombre,
                     'codigo' => $servicio->codigo,
-                    'categoria' => $servicio->categoria?->nombre,
+                    'categoria' => $servicio->categoria?->nombreVisible(),
                     'descripcion' => $servicio->descripcion,
                 ]))->values(),
                 'pcArmadas' => $pcArmadas->map(fn (PcArmada $pcArmada): array => [

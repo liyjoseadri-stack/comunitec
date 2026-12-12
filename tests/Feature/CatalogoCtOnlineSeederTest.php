@@ -14,6 +14,22 @@ class CatalogoCtOnlineSeederTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_la_semilla_incluye_el_catalogo_portable_sin_archivo_privado(): void
+    {
+        Storage::fake('local');
+
+        $this->artisan('db:seed', ['--class' => CatalogoCtOnlineSeeder::class])
+            ->expectsOutput('CT Online: 4044 registros nuevos y 0 existentes sin cambios.')
+            ->assertSuccessful();
+
+        $this->assertDatabaseCount('productos', 4043);
+        $this->assertDatabaseCount('servicios', 1);
+        $this->assertDatabaseCount('categorias', 53);
+        $this->assertDatabaseHas('productos', ['codigo' => 'NVRDAH700']);
+        $this->assertDatabaseHas('categorias', ['nombre' => 'Grabadores digitales NVR']);
+        $this->assertDatabaseMissing('categorias', ['nombre' => 'Soluciones / Grabadores digitales NVR']);
+    }
+
     public function test_importa_las_tres_secciones_por_sku_sin_reemplazar_datos_locales(): void
     {
         Storage::fake('local')->put('catalogo-ct-online.csv', "\xEF\xBB\xBF".<<<'CSV'

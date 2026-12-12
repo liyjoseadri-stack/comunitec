@@ -22,7 +22,7 @@
         <dl class="cuadricula-detalle">
             <div><dt>Nombre</dt><dd>{{ $producto->nombre }}</dd></div>
             <div><dt>Código/SKU</dt><dd>{{ $producto->codigo }}</dd></div>
-            <div><dt>Categoría</dt><dd>{{ $producto->categoria?->nombre ?? 'Sin categoría' }}</dd></div>
+            <div><dt>Categoría</dt><dd>{{ $producto->categoria?->nombreVisible() ?? 'Sin categoría' }}</dd></div>
             <div><dt>Marca</dt><dd>{{ $producto->marca ?: 'No especificada' }}</dd></div>
             <div><dt>Modelo</dt><dd>{{ $producto->modelo ?: 'No especificado' }}</dd></div>
             <div><dt>Componente para PC</dt><dd>{{ \App\Models\Producto::etiquetaTipoComponentePc($producto->tipo_componente_pc) }}</dd></div>

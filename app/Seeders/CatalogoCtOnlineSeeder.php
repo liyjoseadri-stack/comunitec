@@ -23,13 +23,19 @@ class CatalogoCtOnlineSeeder extends Seeder
     public function run(): void
     {
         $archivo = Storage::disk('local')->readStream(self::ARCHIVO);
+        $verificarSecciones = is_resource($archivo);
+
+        if (! $verificarSecciones) {
+            $ruta = database_path('seeders/data/'.self::ARCHIVO);
+            $archivo = is_readable($ruta) ? fopen($ruta, 'rb') : false;
+        }
 
         if (! is_resource($archivo)) {
-            throw new RuntimeException('No se encontró el CSV del catálogo de CT Online en storage/app/private.');
+            throw new RuntimeException('No se encontró el CSV del catálogo de CT Online en database/seeders/data.');
         }
 
         try {
-            $registros = $this->leerRegistros($archivo);
+            $registros = $this->leerRegistros($archivo, $verificarSecciones);
         } finally {
             fclose($archivo);
         }
@@ -68,7 +74,7 @@ class CatalogoCtOnlineSeeder extends Seeder
     }
 
     /** @param resource $archivo */
-    private function leerRegistros($archivo): array
+    private function leerRegistros($archivo, bool $verificarSecciones): array
     {
         $encabezados = fgetcsv($archivo, escape: '');
 
@@ -79,9 +85,13 @@ class CatalogoCtOnlineSeeder extends Seeder
         $encabezados[0] = preg_replace('/^\xEF\xBB\xBF/', '', (string) $encabezados[0]);
         $encabezados = array_map(static fn ($valor) => strtolower(trim((string) $valor)), $encabezados);
 
+        $requeridos = $verificarSecciones
+            ? ['seccion', 'tipo', 'sku', 'nombre']
+            : ['tipo', 'sku', 'nombre', 'familia', 'unidad'];
+
         if (count(array_unique($encabezados)) !== count($encabezados)
-            || array_diff(['seccion', 'tipo', 'sku', 'nombre'], $encabezados) !== []) {
-            throw new RuntimeException('El CSV requiere encabezados únicos: seccion, tipo, sku y nombre.');
+            || array_diff($requeridos, $encabezados) !== []) {
+            throw new RuntimeException('El CSV requiere encabezados únicos: '.implode(', ', $requeridos).'.');
         }
 
         $registros = [];
@@ -99,9 +109,9 @@ class CatalogoCtOnlineSeeder extends Seeder
             }
 
             $fila = array_combine($encabezados, array_map(static fn ($valor) => trim((string) $valor), $valores));
-            $seccion = self::SECCIONES[strtolower($fila['seccion'])] ?? null;
+            $seccion = self::SECCIONES[strtolower($fila['seccion'] ?? '')] ?? null;
 
-            if ($seccion === null) {
+            if ($verificarSecciones && $seccion === null) {
                 continue;
             }
 
@@ -116,19 +126,25 @@ class CatalogoCtOnlineSeeder extends Seeder
                 throw new RuntimeException("Registro CSV {$numero}: SKU repetido con datos distintos.");
             }
 
-            $seccionesEncontradas[$seccion] = true;
+            if ($seccion !== null) {
+                $seccionesEncontradas[$seccion] = true;
+            }
             $registros[$sku] = $registro;
         }
 
         $faltantes = array_diff(self::SECCIONES, array_keys($seccionesEncontradas));
-        if ($faltantes !== []) {
+        if ($verificarSecciones && $faltantes !== []) {
             throw new RuntimeException('El CSV no incluye registros de: '.implode(', ', $faltantes).'.');
+        }
+
+        if ($registros === []) {
+            throw new RuntimeException('El CSV del catálogo de CT Online no contiene registros.');
         }
 
         return $registros;
     }
 
-    private function normalizarRegistro(array $fila, string $seccion, int $numero): array
+    private function normalizarRegistro(array $fila, ?string $seccion, int $numero): array
     {
         $tipo = strtolower($fila['tipo']);
         $nombre = $this->campo($fila, 'nombre', 255, $numero);

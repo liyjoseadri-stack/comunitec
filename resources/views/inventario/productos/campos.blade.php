@@ -3,7 +3,7 @@
 <x-campo-formulario id="categoria_id" nombre="categoria_id" etiqueta="Categoría" tipo="select" required>
     <option value="">Selecciona una categoría</option>
     @foreach ($categorias as $categoria)
-        <option value="{{ $categoria->id }}" @selected(old('categoria_id', $producto?->categoria_id) == $categoria->id)>{{ $categoria->nombre }}</option>
+        <option value="{{ $categoria->id }}" @selected(old('categoria_id', $producto?->categoria_id) == $categoria->id)>{{ $categoria->nombreVisible() }}</option>
     @endforeach
 </x-campo-formulario>
 <x-campo-formulario id="nombre" nombre="nombre" etiqueta="Nombre" :valor="old('nombre', $producto?->nombre)" required />

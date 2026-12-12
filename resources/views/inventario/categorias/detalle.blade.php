@@ -1,6 +1,6 @@
 @extends('layouts.aplicacion')
 
-@section('titulo', $categoria->nombre)
+@section('titulo', $categoria->nombreVisible())
 
 @section('contenido')
     <section class="bloque-administrativo" aria-labelledby="titulo-informacion-categoria">
@@ -8,7 +8,7 @@
             <div>
                 <p class="ceja-seccion">Organización del catálogo</p>
                 <div class="grupo-acciones">
-                <h2 id="titulo-informacion-categoria">{{ $categoria->nombre }}</h2>
+                <h2 id="titulo-informacion-categoria">{{ $categoria->nombreVisible() }}</h2>
                 <x-insignia-estado :estado="$categoria->activo ? 'activa' : 'inactiva'" />
                 </div>
                 <p>Información de la categoría y de los artículos agrupados en ella.</p>
@@ -19,7 +19,7 @@
             </div>
         </div>
         <dl class="cuadricula-detalle">
-            <div><dt>Nombre</dt><dd>{{ $categoria->nombre }}</dd></div>
+            <div><dt>Nombre</dt><dd>{{ $categoria->nombreVisible() }}</dd></div>
             <div><dt>Productos relacionados</dt><dd>{{ number_format($categoria->productos->count()) }}</dd></div>
             <div><dt>Servicios relacionados</dt><dd>{{ number_format($categoria->servicios->count()) }}</dd></div>
         </dl>

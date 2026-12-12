@@ -18,7 +18,7 @@
                                 <option value="">Selecciona un producto</option>
                                 @foreach ($productos as $producto)
                                     <option value="{{ $producto->id }}" @selected($abrirCaptura && old('producto_id') == $producto->id)>
-                                        {{ $producto->codigo }} · {{ $producto->nombre }} · {{ $producto->categoria?->nombre ?? 'Sin categoría' }}
+                                        {{ $producto->codigo }} · {{ $producto->nombre }} · {{ $producto->categoria?->nombreVisible() ?? 'Sin categoría' }}
                                     </option>
                                 @endforeach
                             </select>
@@ -29,7 +29,7 @@
                                 <option value="">Selecciona un servicio</option>
                                 @foreach ($servicios as $servicio)
                                     <option value="{{ $servicio->id }}" @selected($abrirCaptura && old('servicio_id') == $servicio->id)>
-                                        {{ $servicio->codigo }} · {{ $servicio->nombre }} · {{ $servicio->categoria?->nombre ?? 'Sin categoría' }}
+                                        {{ $servicio->codigo }} · {{ $servicio->nombre }} · {{ $servicio->categoria?->nombreVisible() ?? 'Sin categoría' }}
                                     </option>
                                 @endforeach
                             </select>

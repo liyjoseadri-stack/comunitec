@@ -22,7 +22,7 @@
         <dl class="cuadricula-detalle">
             <div><dt>Nombre</dt><dd>{{ $servicio->nombre }}</dd></div>
             <div><dt>Código</dt><dd>{{ $servicio->codigo }}</dd></div>
-            <div><dt>Categoría</dt><dd>{{ $servicio->categoria?->nombre ?? 'Sin categoría' }}</dd></div>
+            <div><dt>Categoría</dt><dd>{{ $servicio->categoria?->nombreVisible() ?? 'Sin categoría' }}</dd></div>
             <div><dt>Unidad de cobro</dt><dd>{{ $servicio->unidad }}</dd></div>
             <div><dt>Cotizaciones relacionadas</dt><dd>{{ number_format($servicio->partidas_cotizacion_count) }}</dd></div>
             <div><dt>Ventas relacionadas</dt><dd>{{ number_format($servicio->partidas_venta_count) }}</dd></div>

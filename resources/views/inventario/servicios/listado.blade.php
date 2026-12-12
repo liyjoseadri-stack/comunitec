@@ -24,7 +24,7 @@
                 <select id="categoria" name="categoria">
                     <option value="">Todas</option>
                     @foreach ($categorias as $categoria)
-                        <option value="{{ $categoria->id }}" @selected(request('categoria') == $categoria->id)>{{ $categoria->nombre }}</option>
+                        <option value="{{ $categoria->id }}" @selected(request('categoria') == $categoria->id)>{{ $categoria->nombreVisible() }}</option>
                     @endforeach
                 </select>
             </div>
@@ -58,7 +58,7 @@
                             <th scope="row" data-etiqueta="Servicio">
                                 <x-nombre-con-codigo :nombre="$servicio->nombre" :codigo="$servicio->codigo" />
                             </th>
-                            <td data-etiqueta="Categoría">{{ $servicio->categoria?->nombre }}</td>
+                            <td data-etiqueta="Categoría">{{ $servicio->categoria?->nombreVisible() }}</td>
                             <td data-etiqueta="Unidad">{{ $servicio->unidad }}</td>
                             <td data-etiqueta="Estado"><x-insignia-estado :estado="$servicio->activo ? 'activo' : 'inactivo'" /></td>
                             <td data-etiqueta="Acciones" class="acciones-tabla">

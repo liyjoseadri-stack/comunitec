@@ -19,7 +19,7 @@
             <x-campo-formulario id="categoria" nombre="categoria" etiqueta="Categoría" tipo="select">
                 <option value="">Todas</option>
                 @foreach ($categorias as $categoria)
-                    <option value="{{ $categoria->id }}" @selected(request('categoria') == $categoria->id)>{{ $categoria->nombre }}</option>
+                    <option value="{{ $categoria->id }}" @selected(request('categoria') == $categoria->id)>{{ $categoria->nombreVisible() }}</option>
                 @endforeach
             </x-campo-formulario>
             <x-campo-formulario id="estado" nombre="estado" etiqueta="Estado" tipo="select">
@@ -57,7 +57,7 @@
                                 <x-nombre-con-codigo :nombre="$producto->nombre" :codigo="$producto->codigo" />
                             </th>
                             <td data-etiqueta="Categoría">
-                                {{ $producto->categoria?->nombre ?? 'Sin categoría' }}
+                                {{ $producto->categoria?->nombreVisible() ?? 'Sin categoría' }}
                                 @if ($producto->tipo_componente_pc)
                                     <span class="detalle-tabla">{{ \App\Models\Producto::etiquetaTipoComponentePc($producto->tipo_componente_pc) }}</span>
                                 @endif

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Categoria;
 use App\Models\Cliente;
 use App\Models\Cotizacion;
 use App\Models\Producto;
@@ -100,6 +101,25 @@ class CreacionCotizacionCompletaTest extends TestCase
         $this->assertStringContainsString('aria-label="Precio unitario"', $script);
         $this->assertStringNotContainsString('Precio unitario de esta cotización', $script);
         $this->assertStringNotContainsString('readonly', $script);
+    }
+
+    public function test_la_captura_muestra_solo_la_categoria_de_conceptos_ya_importados(): void
+    {
+        $datos = $this->catalogo();
+        $serie = Categoria::create(['nombre' => 'Hardware / Memorias RAM']);
+        $servicio = Categoria::create(['nombre' => 'Soluciones / Instalación']);
+        $datos['producto']->update(['categoria_id' => $serie->id]);
+        $datos['servicio']->update(['categoria_id' => $servicio->id]);
+
+        $this->actingAs($datos['usuario'])
+            ->get(route('cotizaciones.crear'))
+            ->assertOk()
+            ->assertViewHas('datosCreador', function (array $datosCreador): bool {
+                return $datosCreador['catalogo']->pluck('categoria')->all() === ['Memorias RAM', 'Instalación'];
+            });
+
+        $this->assertDatabaseHas('categorias', ['id' => $serie->id, 'nombre' => 'Hardware / Memorias RAM']);
+        $this->assertDatabaseHas('categorias', ['id' => $servicio->id, 'nombre' => 'Soluciones / Instalación']);
     }
 
     public function test_cotizar_requiere_un_precio_para_cada_concepto(): void
