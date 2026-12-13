@@ -12,7 +12,6 @@
         const tipos = seccion.dataset.tiposPc.split(',');
         const selector = fila.querySelector('[data-producto-componente]');
         const tipoOculto = fila.querySelector('[name$="[tipo_componente_pc]"]');
-        const productoInicial = selector.dataset.productoInicial || selector.value;
 
         Array.from(selector.options).forEach((opcion) => {
             if (!opcion.dataset.tipo) {
@@ -22,9 +21,7 @@
             opcion.disabled = opcion.hidden;
         });
 
-        if (productoInicial && !selector.querySelector(`option[value="${productoInicial}"]`)?.disabled) {
-            selector.value = productoInicial;
-        } else if (selector.value && selector.selectedOptions[0]?.disabled) {
+        if (selector.selectedOptions[0]?.disabled) {
             selector.value = '';
         }
 
@@ -58,7 +55,6 @@
             }
             if (campo.tagName === 'SELECT') {
                 campo.value = '';
-                campo.dataset.productoInicial = '';
             }
         });
         fila.querySelectorAll('label').forEach((etiqueta) => {

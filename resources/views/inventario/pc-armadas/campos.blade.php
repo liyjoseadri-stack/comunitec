@@ -39,7 +39,7 @@
                         <input type="hidden" name="componentes[{{ $indice }}][tipo_componente_pc]" value="{{ $tipo }}">
                         <div class="campo-formulario">
                             <label for="producto-{{ $indice }}">Producto</label>
-                            <select id="producto-{{ $indice }}" name="componentes[{{ $indice }}][producto_id]" data-producto-componente data-producto-inicial="{{ $componente['producto_id'] ?? '' }}">
+                            <select id="producto-{{ $indice }}" name="componentes[{{ $indice }}][producto_id]" data-producto-componente>
                                 <option value="">No agregar por ahora</option>
                                 @foreach ($productos as $producto)
                                     <option value="{{ $producto->id }}" data-tipo="{{ $producto->tipo_componente_pc }}" @selected((string) ($componente['producto_id'] ?? '') === (string) $producto->id)>{{ $producto->nombre }} ({{ $producto->codigo }})</option>

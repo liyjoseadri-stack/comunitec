@@ -568,12 +568,16 @@ input:not([type="checkbox"]):not([type="radio"]):focus, select:focus, textarea:f
     box-shadow: 0 16px 35px rgb(20 52 58 / 18%);
 }
 .lista-autocompletado button {
-    display: grid;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
     width: 100%;
     min-height: 3.25rem;
     padding: 0.65rem 0.8rem;
     color: var(--texto);
     text-align: left;
+    overflow-wrap: anywhere;
     background: var(--superficie);
     border: 0;
     border-bottom: 1px solid var(--borde);
