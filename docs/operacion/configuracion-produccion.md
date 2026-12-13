@@ -40,9 +40,11 @@ El almacenamiento de sesiones y caché debe ser persistente y accesible por los 
 
 ## Actualización y cachés
 
-### Despliegue manual desde GitHub Actions
+### Despliegue desde GitHub Actions
 
-Un push a `main` compila el frontend en GitHub, pero no despliega en Azure ni ejecuta migraciones o semillas. La opción predeterminada de **Desplegar ComunTec en Azure → Run workflow** solo diagnostica la conexión y la disponibilidad de una cuenta administradora. Para actualizar Azure, desmarcar **solo_diagnostico** al ejecutar el workflow sobre `main`, durante una ventana de mantenimiento y con el scheduler pausado.
+Un push a `main` activa el despliegue automático en Azure y sigue ejecutando la compilación independiente del frontend en GitHub. Publicar cambios destinados a producción durante la ventana acordada, con el programador de tareas pausado. Los pushes a otras ramas no despliegan.
+
+Para una ejecución manual en `main`, abrir **Desplegar ComunTec en Azure → Run workflow**. Mantener **solo_diagnostico** marcado para verificar la conexión y la cuenta administradora sin cambiar datos, o desmarcarlo para desplegar.
 
 El pipeline compila y publica la misma revisión de Git, respalda la base existente, ejecuta únicamente las migraciones pendientes y carga la semilla de CT Online. Conserva los SKU existentes y no ejecuta la semilla general ni reconstruye la base. Usa los datos PHP versionados de la [semilla](catalogo-ct-online.md), sin leer archivos CSV del servidor. Solo sale del mantenimiento cuando todos los pasos terminan bien; si hay un error, revisar el paso fallido antes de reabrir el sitio.
 

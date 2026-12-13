@@ -7,14 +7,27 @@ use Symfony\Component\Yaml\Yaml;
 
 class DespliegueAzureTest extends TestCase
 {
-    public function test_azure_se_ejecuta_solo_a_peticion_desde_main_sin_desactivar_la_compilacion_continua(): void
+    public function test_azure_se_ejecuta_con_push_o_a_peticion_solo_desde_main(): void
     {
         $despliegue = $this->workflow('deploy-azure');
         $compilacion = $this->workflow('build-frontend');
 
-        $this->assertSame(['workflow_dispatch'], array_keys($despliegue['on']));
-        $this->assertSame("github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'", $despliegue['jobs']['deploy']['if']);
+        $this->assertSame(['push', 'workflow_dispatch'], array_keys($despliegue['on']));
+        $this->assertSame(['main'], $despliegue['on']['push']['branches']);
+        $this->assertSame("github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')", $despliegue['jobs']['deploy']['if']);
         $this->assertSame(['main'], $compilacion['on']['push']['branches']);
+    }
+
+    public function test_el_push_habilita_todos_los_pasos_requeridos_para_desplegar(): void
+    {
+        $pasos = array_column($this->workflow('deploy-azure')['jobs']['deploy']['steps'], null, 'name');
+
+        foreach (['Preparar Node.js', 'Compilar frontend', 'Enviar frontend a Azure', 'Actualizar Laravel y base de datos'] as $nombre) {
+            $this->assertSame(
+                "github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.solo_diagnostico == false)",
+                $pasos[$nombre]['if']
+            );
+        }
     }
 
     public function test_azure_respalda_migra_e_importa_sin_reiniciar_la_base(): void
@@ -52,12 +65,9 @@ class DespliegueAzureTest extends TestCase
 
         $pasos = array_column($despliegue['jobs']['deploy']['steps'], null, 'name');
         $diagnostico = $pasos['Diagnosticar comunitec sin modificar Azure'];
-        $this->assertSame('inputs.solo_diagnostico', $diagnostico['if']);
+        $this->assertSame("github.event_name == 'workflow_dispatch' && inputs.solo_diagnostico", $diagnostico['if']);
         $this->assertStringContainsString('SELECT DATABASE()', $diagnostico['run']);
         $this->assertDoesNotMatchRegularExpression('/artisan (?:down|up|migrate|db:)|\b(?:DROP|TRUNCATE)\b/i', $diagnostico['run']);
-        foreach (['Preparar Node.js', 'Compilar frontend', 'Enviar frontend a Azure', 'Actualizar Laravel y base de datos'] as $nombre) {
-            $this->assertSame('inputs.solo_diagnostico == false', $pasos[$nombre]['if']);
-        }
     }
 
     private function workflow(string $nombre): array
