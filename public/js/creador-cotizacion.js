@@ -217,7 +217,7 @@
             </td>
             <td data-label="Cantidad"><input class="captura-cantidad" type="number" min="1" step="1" value="1" inputmode="numeric" aria-label="Cantidad"></td>
             <td data-label="Precio unitario">
-                <input id="precio-cotizacion-${idFila}" class="captura-precio" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="Precio unitario">
+                <input id="precio-cotizacion-${idFila}" class="captura-precio" type="number" min="1" step="1" inputmode="numeric" placeholder="0" aria-label="Precio unitario">
             </td>
             <td data-label="Importe"><output class="captura-subtotal" aria-label="Importe del concepto">$0.00</output></td>
             <td data-label="Acciones"><button class="boton boton--contorno boton--compacto captura-eliminar" type="button" aria-label="Quitar concepto" title="Quitar concepto"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></td>
@@ -239,6 +239,7 @@
         cuerpo.append(fila);
         actualizarVisibilidadConceptos();
         limitarAEnteros(estado.cantidad);
+        limitarAEnteros(estado.precio);
 
         const lista = fila.querySelector('.lista-autocompletado');
         const autocompletado = configurarAutocompletado({
@@ -309,6 +310,10 @@
 
     function precioCotizado(estado) {
         return Number(estado.precio.value) || 0;
+    }
+
+    function precioEnteroPositivo(precio) {
+        return Number.isInteger(precio) && precio > 0;
     }
 
     const etiquetasComponentesModal = {
@@ -447,7 +452,7 @@
             <input type="hidden" value="${tipo}" data-pc-tipo>
             <select aria-label="Producto de ${etiquetasComponentesModal[tipo]}" data-pc-producto></select>
             <input type="number" min="1" step="1" value="${componente.cantidad || 1}" aria-label="Cantidad de ${etiquetasComponentesModal[tipo]}" data-pc-cantidad>
-            <input type="number" min="0.01" step="0.01" value="${componente.precio_unitario || ''}" placeholder="Precio" inputmode="decimal" aria-label="Precio de ${etiquetasComponentesModal[tipo]}" data-pc-precio>
+            <input type="number" min="1" step="1" value="${componente.precio_unitario || ''}" placeholder="Precio" inputmode="numeric" aria-label="Precio en pesos enteros de ${etiquetasComponentesModal[tipo]}" data-pc-precio>
             ${puedeQuitar ? '<button type="button" class="boton boton--peligro boton--compacto" data-eliminar-componente-pc>Quitar</button>' : ''}`;
         const producto = fila.querySelector('[data-pc-producto]');
         producto.append(new Option('Selecciona un producto', ''));
@@ -456,6 +461,7 @@
             .forEach((elemento) => producto.append(new Option(`${elemento.nombre} (${elemento.codigo})`, elemento.id)));
         producto.value = componente.producto_id || '';
         const precio = fila.querySelector('[data-pc-precio]');
+        limitarAEnteros(precio);
         precio.addEventListener('input', actualizarTotalEditorPcModal);
         producto.addEventListener('change', () => {
             precio.value = '';
@@ -738,8 +744,8 @@
             if (!Number.isInteger(componente.cantidad) || componente.cantidad <= 0) {
                 errores.push(`La cantidad del componente ${indice + 1} debe ser un entero positivo.`);
             }
-            if (!Number.isFinite(componente.precio_unitario) || componente.precio_unitario <= 0) {
-                errores.push(`Define el precio del componente ${indice + 1} para esta cotización.`);
+            if (!precioEnteroPositivo(componente.precio_unitario)) {
+                errores.push(`Captura el precio del componente ${indice + 1} en pesos enteros, sin centavos.`);
             }
         });
         mostrarErrorEditorPcModal(errores);
@@ -798,8 +804,8 @@
             } else if (!Number.isInteger(Number(fila.cantidad.value))) {
                 errores.push(`La cantidad de la fila ${numeroFila} debe ser un número entero.`);
             }
-            if (precioCotizado(fila) <= 0) {
-                errores.push(`El precio de la fila ${numeroFila} debe ser mayor que cero.`);
+            if (!precioEnteroPositivo(precioCotizado(fila))) {
+                errores.push(`Captura el precio de la fila ${numeroFila} en pesos enteros, sin centavos.`);
             }
         });
         pcs.forEach((pc, indicePc) => {
@@ -816,8 +822,8 @@
                 if (!Number.isInteger(Number(componente.cantidad)) || Number(componente.cantidad) <= 0) {
                     errores.push(`La cantidad del componente seleccionado ${indiceComponente + 1} de la PC ${indicePc + 1} debe ser un entero positivo.`);
                 }
-                if (!Number.isFinite(Number(componente.precio_unitario)) || Number(componente.precio_unitario) <= 0) {
-                    errores.push(`Define el precio del componente ${indiceComponente + 1} de la PC ${indicePc + 1}.`);
+                if (!precioEnteroPositivo(componente.precio_unitario)) {
+                    errores.push(`Captura el precio del componente ${indiceComponente + 1} de la PC ${indicePc + 1} en pesos enteros, sin centavos.`);
                 }
             });
         });

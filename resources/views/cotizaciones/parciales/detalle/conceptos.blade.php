@@ -179,13 +179,24 @@
                                                         >
                                                     </label>
                                                     <label>
+                                                        @php
+                                                            $precioGuardado = (float) $partida->precio_unitario;
+                                                            $precioConCentavos = floor($precioGuardado) !== $precioGuardado;
+                                                            $precioMinimo = $partida->tipo === \App\Models\PartidaCotizacion::TIPO_OTRO || $precioGuardado === 0.0 ? 0 : 1;
+                                                        @endphp
                                                         Precio unitario
                                                         <input
                                                             type="number"
                                                             name="precio_unitario"
                                                             value="{{ $abrirEdicion ? old('precio_unitario') : $partida->precio_unitario }}"
-                                                            min="{{ $partida->tipo === \App\Models\PartidaCotizacion::TIPO_OTRO || (float) $partida->precio_unitario === 0.0 ? '0' : '0.01' }}"
-                                                            step="0.01"
+                                                            min="{{ $precioConCentavos ? min($precioMinimo, $precioGuardado) : $precioMinimo }}"
+                                                            step="{{ $precioConCentavos ? 'any' : '1' }}"
+                                                            inputmode="numeric"
+                                                            data-entero
+                                                            @if ($precioConCentavos)
+                                                                data-precio-historico="{{ $partida->precio_unitario }}"
+                                                                data-precio-minimo="{{ $precioMinimo }}"
+                                                            @endif
                                                             required
                                                         >
                                                     </label>

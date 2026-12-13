@@ -66,6 +66,12 @@ class ControladorPartidas extends Controller
             && $solicitud->input('tipo') === PartidaCotizacion::TIPO_SERVICIO
             && (int) $partida->servicio_id === (int) $solicitud->input('servicio_id');
         $conservaPrecioCero = ($conservaProducto || $conservaServicio) && (float) $partida->precio_unitario === 0.0;
+        $conservaConceptoLibre = $partida?->tipo === PartidaCotizacion::TIPO_OTRO
+            && $solicitud->input('tipo') === PartidaCotizacion::TIPO_OTRO;
+        $precioCapturado = $solicitud->input('precio_unitario');
+        $conservaPrecio = ($conservaProducto || $conservaServicio || $conservaConceptoLibre)
+            && is_numeric($precioCapturado)
+            && (float) $precioCapturado === (float) $partida->precio_unitario;
         $reglaProducto = Rule::exists('productos', 'id');
         $reglaServicio = Rule::exists('servicios', 'id');
         if (! $conservaProducto) {
@@ -117,6 +123,7 @@ class ControladorPartidas extends Controller
                 new NumeroFinito,
                 'numeric',
                 CalculosCotizacion::REGLA_PRECISION,
+                ...($conservaPrecio ? [] : [CalculosCotizacion::REGLA_PRECIO_ENTERO]),
                 $solicitud->input('tipo') === PartidaCotizacion::TIPO_OTRO || $conservaPrecioCero ? 'min:0' : 'gt:0',
             ],
 
@@ -129,6 +136,8 @@ class ControladorPartidas extends Controller
                 'between:0,100',
             ],
 
+        ], [
+            'precio_unitario.multiple_of' => CalculosCotizacion::MENSAJE_PRECIO_ENTERO,
         ]);
         if ($datos['tipo'] === PartidaCotizacion::TIPO_OTRO) {
             $datos['producto_id'] = null;

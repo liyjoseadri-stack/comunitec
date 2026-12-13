@@ -24,6 +24,8 @@ class CreacionCotizacionCompletaTest extends TestCase
         yield 'descuento de concepto' => ['porcentaje_descuento', 7.255, 'items.0.porcentaje_descuento'];
         yield 'descuento general' => ['descuento_general', 7.255, 'porcentaje_descuento'];
         yield 'precio unitario' => ['precio_unitario', 12.345, 'items.0.precio_unitario'];
+        yield 'precio menor a un peso' => ['precio_unitario', 0.05, 'items.0.precio_unitario', 'producto'];
+        yield 'precio con centavos' => ['precio_unitario', 19.99, 'items.0.precio_unitario'];
         yield 'cantidad de producto fraccionaria' => ['cantidad', 1.33, 'items.0.cantidad', 'producto'];
         yield 'cantidad de servicio fraccionaria' => ['cantidad', 1.33, 'items.0.cantidad'];
         yield 'descuento de concepto fraccionario' => ['porcentaje_descuento', 0.5, 'items.0.porcentaje_descuento'];
@@ -263,7 +265,7 @@ class CreacionCotizacionCompletaTest extends TestCase
         $this->assertDatabaseCount('partidas_cotizacion', 0);
     }
 
-    public function test_el_flujo_completo_admite_precios_con_centavos_y_descuentos_enteros(): void
+    public function test_el_flujo_completo_conserva_centavos_en_el_total_calculado_con_descuentos(): void
     {
         Mail::fake();
         $datos = $this->catalogo();
@@ -278,7 +280,7 @@ class CreacionCotizacionCompletaTest extends TestCase
                     'producto_id' => $datos['producto']->id,
                     'descripcion' => 'Primer lote',
                     'cantidad' => 2,
-                    'precio_unitario' => 1,
+                    'precio_unitario' => '1.00',
                     'porcentaje_descuento' => 7,
                 ],
                 [

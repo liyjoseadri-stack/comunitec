@@ -24,6 +24,7 @@ class EdicionCotizacionesTest extends TestCase
     {
         yield 'cantidad de servicio' => ['cantidad', 1.333];
         yield 'precio libre' => ['precio_unitario', 12.345];
+        yield 'precio libre con centavos' => ['precio_unitario', 19.99];
         yield 'descuento de partida' => ['porcentaje_descuento', 7.255];
         yield 'descuento general' => ['descuento_general', 7.255];
     }
@@ -69,6 +70,23 @@ class EdicionCotizacionesTest extends TestCase
         $this->assertSame($partidaAntes, $partida->fresh()->getAttributes());
         $this->assertSame($reservaAntes, $pieza->fresh()->getAttributes());
         $this->assertDatabaseCount('partidas_cotizacion', 1);
+    }
+
+    public function test_puede_editar_la_cantidad_con_un_precio_legacy_sin_admitir_centavos_nuevos(): void
+    {
+        [$cotizacion, $partida] = $this->preparar('borrador');
+        $partida->update(['precio_unitario' => '19.99', 'subtotal' => '19.99']);
+        $datos = ['producto_id' => $partida->producto_id, 'cantidad' => 2];
+        $ruta = route('cotizaciones.partidas.actualizar', [$cotizacion, $partida]);
+
+        $this->putJson($ruta, $datos + ['precio_unitario' => '19.98'])
+            ->assertUnprocessable()->assertJsonValidationErrors('precio_unitario');
+        $this->assertSame('19.99', $partida->fresh()->precio_unitario);
+        $this->assertEquals(1, $partida->fresh()->cantidad);
+
+        $this->put($ruta, $datos + ['precio_unitario' => '19.99'])->assertSessionHasNoErrors();
+        $this->assertSame('19.99', $partida->fresh()->precio_unitario);
+        $this->assertSame('39.98', $partida->fresh()->subtotal);
     }
 
     public function test_editar_una_aceptada_libera_reservas_y_exige_nueva_aceptacion(): void

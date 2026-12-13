@@ -1,6 +1,6 @@
 # COMUN&TEC
 
-Sistema administrativo desarrollado con Laravel 12 para gestionar clientes, catálogo, cotizaciones y ventas. Las ventas se registran a partir de cotizaciones aceptadas y conservan los importes y los números de serie entregados. El catálogo no maneja existencias ni precios fijos: la cantidad y el precio unitario se capturan en cada partida de la cotización.
+Sistema administrativo desarrollado con Laravel 12 para gestionar clientes, catálogo, cotizaciones y ventas. Las ventas se registran a partir de cotizaciones aceptadas y conservan los importes y los números de serie entregados. El catálogo no maneja existencias ni precios fijos: la cantidad y el precio unitario se capturan en cada partida de la cotización. Los precios unitarios nuevos se capturan en pesos enteros; los importes históricos y los cálculos de descuentos e impuestos conservan los centavos.
 
 ## Instalación local
 

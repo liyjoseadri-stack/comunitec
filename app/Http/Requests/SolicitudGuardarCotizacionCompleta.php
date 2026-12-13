@@ -62,6 +62,7 @@ class SolicitudGuardarCotizacionCompleta extends FormRequest
                 new NumeroFinito,
                 'numeric',
                 CalculosCotizacion::REGLA_PRECISION,
+                CalculosCotizacion::REGLA_PRECIO_ENTERO,
                 'gt:0',
             ],
             'items.*.porcentaje_descuento' => [
@@ -96,6 +97,7 @@ class SolicitudGuardarCotizacionCompleta extends FormRequest
                 new NumeroFinito,
                 'numeric',
                 CalculosCotizacion::REGLA_PRECISION,
+                CalculosCotizacion::REGLA_PRECIO_ENTERO,
                 'gt:0',
             ],
         ];
@@ -110,6 +112,7 @@ class SolicitudGuardarCotizacionCompleta extends FormRequest
             'porcentaje_descuento.decimal' => 'El descuento general admite como máximo dos decimales.',
             'items.*.cantidad.decimal' => 'La cantidad admite como máximo dos decimales.',
             'items.*.precio_unitario.decimal' => 'El precio admite como máximo dos decimales.',
+            'items.*.precio_unitario.multiple_of' => CalculosCotizacion::MENSAJE_PRECIO_ENTERO,
             'items.*.precio_unitario.required' => 'Define el precio de este concepto para la cotización.',
             'items.*.porcentaje_descuento.decimal' => 'El descuento del concepto admite como máximo dos decimales.',
             'items.required' => 'Agrega al menos un producto, servicio o PC armada.',
@@ -117,6 +120,7 @@ class SolicitudGuardarCotizacionCompleta extends FormRequest
             'pc_armadas.*.componentes.*.cantidad.integer' => 'La cantidad del componente debe ser un número entero.',
             'pc_armadas.*.componentes.*.cantidad.gt' => 'La cantidad del componente debe ser mayor que cero.',
             'pc_armadas.*.componentes.*.precio_unitario.required' => 'Define el precio de este componente para la cotización.',
+            'pc_armadas.*.componentes.*.precio_unitario.multiple_of' => CalculosCotizacion::MENSAJE_PRECIO_ENTERO,
             'pc_armadas.*.cantidad.integer' => 'La cantidad de equipos debe ser un nÃºmero entero.',
             'pc_armadas.*.cantidad.between' => 'La cantidad de equipos debe estar entre 1 y 100.',
             'items.*.cantidad.gt' => 'La cantidad debe ser mayor que cero.',

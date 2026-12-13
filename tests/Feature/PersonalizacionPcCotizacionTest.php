@@ -32,7 +32,7 @@ class PersonalizacionPcCotizacionTest extends TestCase
             'tipo_componente_pc' => Producto::TIPO_COMPONENTE_PROCESADOR,
         ]);
 
-        $respuesta = $this->actingAs($usuario)->postJson(route('api.cotizaciones.guardar'), [
+        $datos = [
             'cliente_id' => $cliente->id,
             'porcentaje_descuento' => 0,
             'items' => [],
@@ -45,7 +45,15 @@ class PersonalizacionPcCotizacionTest extends TestCase
                     'precio_unitario' => 3500,
                 ]],
             ]],
-        ]);
+        ];
+        $precioEntero = $datos['pc_armadas'][0]['componentes'][0]['precio_unitario'];
+        $datos['pc_armadas'][0]['componentes'][0]['precio_unitario'] = 3500.50;
+        $this->actingAs($usuario)->postJson(route('api.cotizaciones.guardar'), $datos)
+            ->assertUnprocessable()->assertJsonValidationErrors('pc_armadas.0.componentes.0.precio_unitario');
+        $this->assertDatabaseCount('cotizaciones', 0);
+
+        $datos['pc_armadas'][0]['componentes'][0]['precio_unitario'] = $precioEntero;
+        $respuesta = $this->postJson(route('api.cotizaciones.guardar'), $datos);
 
         $respuesta->assertCreated();
         $cotizacion = Cotizacion::with('configuracionesPc.partidas')->findOrFail($respuesta->json('cotizacion_id'));

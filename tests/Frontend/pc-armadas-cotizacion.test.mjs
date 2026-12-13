@@ -4,6 +4,19 @@ import assert from 'node:assert/strict';
 const vista = readFileSync(new URL('../../resources/views/cotizaciones/crear.blade.php', import.meta.url), 'utf8');
 const fuente = readFileSync(new URL('../../public/js/creador-cotizacion.js', import.meta.url), 'utf8');
 const estilos = readFileSync(new URL('../../public/css/administracion.css', import.meta.url), 'utf8');
+const detalle = readFileSync(new URL('../../public/js/detalle-cotizacion.js', import.meta.url), 'utf8');
+
+test('los precios de conceptos y componentes se capturan en pesos enteros', () => {
+    assert.match(fuente, /class="captura-precio" type="number" min="1" step="1" inputmode="numeric"/);
+    assert.match(fuente, /type="number" min="1" step="1"[^<>]+inputmode="numeric"[^<>]+data-pc-precio/);
+    assert.match(fuente, /limitarAEnteros\(estado\.precio\)/);
+    assert.match(fuente, /limitarAEnteros\(precio\)/);
+});
+
+test('el detalle permite dejar el precio histórico intacto pero valida cambios como enteros', () => {
+    assert.match(detalle, /campo\.valueAsNumber === Number\(campo\.dataset\.precioHistorico\)/);
+    assert.match(detalle, /campo\.step = conservaPrecio \? 'any' : '1'/);
+});
 
 test('la cotización usa acciones y diálogos en lugar del selector inline de plantillas', () => {
     assert.doesNotMatch(vista, /data-plantilla-pc/);

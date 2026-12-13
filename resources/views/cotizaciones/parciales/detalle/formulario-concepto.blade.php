@@ -44,7 +44,7 @@
                         </div>
                         <div class="campo-formulario">
                             <label for="precio-partida">Precio unitario</label>
-                            <input id="precio-partida" name="precio_unitario" type="number" step="0.01" min="0.01" value="{{ old('precio_unitario') }}" required>
+                            <input id="precio-partida" name="precio_unitario" type="number" step="1" min="{{ $tipoInicial === 'otro' ? '0' : '1' }}" inputmode="numeric" value="{{ old('precio_unitario') }}" data-entero required>
                         </div>
                         <input type="hidden" name="porcentaje_descuento" value="0">
                         <div class="acciones-formulario">

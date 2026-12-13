@@ -78,10 +78,12 @@ class ServicioConfiguracionPc
                     new NumeroFinito,
                     'numeric',
                     CalculosCotizacion::REGLA_PRECISION,
+                    CalculosCotizacion::REGLA_PRECIO_ENTERO,
                     'gt:0',
                 ],
             ], [
                 'componentes.*.precio_unitario.required' => 'Define el precio de cada componente para la cotización.',
+                'componentes.*.precio_unitario.multiple_of' => CalculosCotizacion::MENSAJE_PRECIO_ENTERO,
             ])->validate();
             $componentes = $this->validarComponentes($componentes);
             $configuracion = $cotizacion->configuracionesPc()->create([
