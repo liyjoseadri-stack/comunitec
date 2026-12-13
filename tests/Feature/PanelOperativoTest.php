@@ -63,6 +63,59 @@ class PanelOperativoTest extends TestCase
             ->assertSee('ENTREGA-LUNES');
     }
 
+    public function test_muestra_las_cotizaciones_pendientes_por_caducar_en_orden_hasta_el_siguiente_dia_habil(): void
+    {
+        $this->travelTo(Carbon::parse('2026-10-16 08:00:00')); // Viernes.
+        $administrador = Usuario::factory()->create(['rol' => Usuario::ROL_ADMINISTRADOR]);
+        $cliente = $this->crearCliente();
+        $lunes = collect(range(1, 6))->map(fn (int $indice) => $this->crearCotizacion(
+            $cliente,
+            $administrador,
+            "CADUCA-LUNES-{$indice}",
+            Cotizacion::ESTADO_PENDIENTE,
+            vence: sprintf('2026-10-19 %02d:00:00', $indice + 8),
+        ));
+        $hoy = $this->crearCotizacion($cliente, $administrador, 'CADUCA-HOY', Cotizacion::ESTADO_PENDIENTE, vence: '2026-10-16 16:00:00');
+
+        foreach ([
+            ['DIA-POSTERIOR', Cotizacion::ESTADO_PENDIENTE, '2026-10-20 00:00:00'],
+            ['YA-CADUCO', Cotizacion::ESTADO_PENDIENTE, '2026-10-16 08:00:00'],
+            ['SIN-VIGENCIA', Cotizacion::ESTADO_PENDIENTE, null],
+            ['NO-ES-PENDIENTE', Cotizacion::ESTADO_BORRADOR, '2026-10-19 08:00:00'],
+        ] as [$folio, $estado, $vence]) {
+            $this->crearCotizacion($cliente, $administrador, $folio, $estado, vence: $vence);
+        }
+
+        $this->actingAs($administrador)->get('/panel')
+            ->assertOk()
+            ->assertViewHas('totalCotizacionesPorCaducar', 7)
+            ->assertViewHas('cotizacionesPorCaducar', fn ($cotizaciones): bool => $cotizaciones->modelKeys() === [$hoy->id, ...$lunes->take(4)->pluck('id')->all()])
+            ->assertSee('Cotizaciones por caducar')
+            ->assertSee('Cliente del panel')
+            ->assertSee('19/10/2026')
+            ->assertSeeInOrder([$hoy->folio, $lunes->first()->folio])
+            ->assertSee('Mostrando 5 de 7')
+            ->assertSee(route('cotizaciones.detalle', $hoy), false)
+            ->assertSee(route('cotizaciones.listado', ['estado' => Cotizacion::ESTADO_PENDIENTE]), false)
+            ->assertDontSee($lunes->last()->folio)
+            ->assertDontSee('YA-CADUCO')
+            ->assertDontSee('DIA-POSTERIOR')
+            ->assertDontSee('NO-ES-PENDIENTE');
+
+        $this->assertDatabaseHas('cotizaciones', ['id' => $hoy->id, 'estado' => Cotizacion::ESTADO_PENDIENTE]);
+    }
+
+    public function test_muestra_un_estado_vacio_cuando_no_hay_cotizaciones_por_caducar(): void
+    {
+        $administrador = Usuario::factory()->create(['rol' => Usuario::ROL_ADMINISTRADOR]);
+
+        $this->actingAs($administrador)->get('/panel')
+            ->assertOk()
+            ->assertViewHas('totalCotizacionesPorCaducar', 0)
+            ->assertSee('Cotizaciones por caducar')
+            ->assertSee('No hay cotizaciones por caducar en este plazo.');
+    }
+
     public function test_las_alertas_son_exclusivas_del_administrador_y_los_demas_roles_reciben_accesos_utiles(): void
     {
         foreach ([Usuario::ROL_COMERCIAL, Usuario::ROL_CONSULTA] as $rol) {
@@ -74,6 +127,7 @@ class PanelOperativoTest extends TestCase
                 ->assertViewHas('totalEntregasPorVencer', 0)
                 ->assertViewMissing('totalProductosStockBajo')
                 ->assertDontSee('Entregas del siguiente día hábil')
+                ->assertDontSee('Cotizaciones por caducar')
                 ->assertDontSee('Productos con stock bajo')
                 ->assertSee(route('cotizaciones.listado'), false)
                 ->assertSee(route('ventas.listado'), false)
@@ -105,7 +159,8 @@ class PanelOperativoTest extends TestCase
         Usuario $usuario,
         string $folio,
         string $estado,
-        string $entrega
+        ?string $entrega = null,
+        ?string $vence = null,
     ): Cotizacion {
         return Cotizacion::create([
             'folio' => $folio.'-'.Str::ulid(),
@@ -113,6 +168,7 @@ class PanelOperativoTest extends TestCase
             'usuario_id' => $usuario->id,
             'estado' => $estado,
             'entrega_limite_en' => $entrega,
+            'vence_en' => $vence,
             'porcentaje_descuento' => 0,
             'total' => 1000,
         ]);

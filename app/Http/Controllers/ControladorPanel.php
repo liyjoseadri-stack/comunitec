@@ -14,6 +14,8 @@ class ControladorPanel extends Controller
     {
         $entregasPorVencer = collect();
         $totalEntregasPorVencer = 0;
+        $cotizacionesPorCaducar = collect();
+        $totalCotizacionesPorCaducar = 0;
 
         if (auth()->user()->esAdministrador()) {
             $siguienteDiaHabil = PlazosHabiles::sumar(today(), 1);
@@ -31,11 +33,26 @@ class ControladorPanel extends Controller
                 ->orderBy('id')
                 ->limit(self::LIMITE_ALERTAS)
                 ->get();
+
+            $consultaPorCaducar = Cotizacion::query()
+                ->where('estado', Cotizacion::ESTADO_PENDIENTE)
+                ->where('vence_en', '>', now())
+                ->where('vence_en', '<', $finSiguienteDiaHabil);
+
+            $totalCotizacionesPorCaducar = (clone $consultaPorCaducar)->count();
+            $cotizacionesPorCaducar = $consultaPorCaducar
+                ->with('cliente:id,nombre')
+                ->orderBy('vence_en')
+                ->orderBy('id')
+                ->limit(self::LIMITE_ALERTAS)
+                ->get();
         }
 
         return view('panel', [
             'entregasPorVencer' => $entregasPorVencer,
             'totalEntregasPorVencer' => $totalEntregasPorVencer,
+            'cotizacionesPorCaducar' => $cotizacionesPorCaducar,
+            'totalCotizacionesPorCaducar' => $totalCotizacionesPorCaducar,
         ]);
     }
 }

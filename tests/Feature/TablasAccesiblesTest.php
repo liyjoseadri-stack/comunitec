@@ -93,9 +93,9 @@ class TablasAccesiblesTest extends TestCase
         $dom = $this->dom($this->get('/inventario/categorias/'.$categoriaVacia->id)->assertOk()->getContent());
         $this->assertSame(2, $dom->query('//td[@colspan="3"]//*[contains(@class, "estado-vacio__acciones")]//a')->length);
         $this->travelTo(now()->addYear());
-        foreach (['/panel' => 1, '/reportes' => 2] as $ruta => $mensajesEsperados) {
+        foreach (['/panel', '/reportes'] as $ruta) {
             $dom = $this->dom($this->get($ruta)->assertOk()->getContent());
-            $this->assertSame($mensajesEsperados, $dom->query('//p[contains(@class, "estado-vacio__mensaje")]')->length, $ruta);
+            $this->assertSame(2, $dom->query('//p[contains(@class, "estado-vacio__mensaje")]')->length, $ruta);
         }
         $this->actingAs(Usuario::factory()->create(['rol' => 'consulta']));
         $dom = $this->dom($this->get('/cotizaciones/'.$vacia->id)->assertOk()->getContent());
