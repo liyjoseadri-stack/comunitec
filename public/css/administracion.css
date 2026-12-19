@@ -1344,7 +1344,7 @@ a.tarjeta-indicador:focus-visible { transform: translateY(-2px); }
     border: 1px solid var(--borde);
     border-radius: 0.625rem;
 }
-.acceso__logotipo { display: block; width: min(100%, 10rem); height: auto; margin: 0 0 var(--espacio-5); }
+.acceso__logotipo { display: block; width: min(100%, 10rem); height: auto; margin: 0 auto var(--espacio-5); }
 .acceso__encabezado { margin-bottom: var(--espacio-6); }
 .acceso__encabezado h1 { margin-bottom: var(--espacio-2); }
 .acceso__encabezado p { margin-bottom: 0; color: var(--texto-suave); }

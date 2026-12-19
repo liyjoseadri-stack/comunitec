@@ -7,6 +7,10 @@ const estilos = readFileSync('public/css/sistema-visual.css', 'utf8');
 const boton = readFileSync('resources/views/components/boton.blade.php', 'utf8');
 const base = readFileSync('public/css/administracion.css', 'utf8');
 
+test('el logotipo de acceso queda centrado sin perder su separación inferior', () => {
+    assert.match(base, /\.acceso__logotipo\s*\{[^}]*margin:\s*0 auto var\(--espacio-5\)/);
+});
+
 test('la interfaz usa el color del logotipo como acento sin oscurecer las superficies grandes', () => {
     assert.ok(base.includes('--marca-logo: #02686e'));
     assert.ok(base.includes('--marca-800: var(--marca-logo)'));
