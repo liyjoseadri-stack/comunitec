@@ -39,14 +39,24 @@ class ControladorProductos extends Controller
         ]);
     }
 
-    public function listarSeriesVendidas(): View
+    public function listarSeriesVendidas(Request $solicitud): View
     {
+        $datos = $solicitud->validate(['buscar' => ['nullable', 'string', 'max:255']]);
+        $busqueda = trim($datos['buscar'] ?? '');
+        $patron = '%'.strtr(mb_strtolower($busqueda), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+
         return view('inventario.productos.series-vendidas', [
             'seriesVendidas' => PiezaInventario::whereNotNull('partida_venta_id')
                 ->with('producto', 'partidaVenta.venta.cliente')
+                ->when($busqueda !== '', fn ($consulta) => $consulta->where(fn ($filtro) => $filtro
+                    ->whereRaw("LOWER(numero_serie) LIKE ? ESCAPE '!'", [$patron])
+                    ->orWhereHas('partidaVenta.venta', fn ($ventas) => $ventas
+                        ->whereRaw("LOWER(folio) LIKE ? ESCAPE '!'", [$patron]))))
                 ->latest('creado_en')
-                ->limit(50)
-                ->get(),
+                ->latest('id')
+                ->paginate(15)
+                ->withQueryString(),
+            'busqueda' => $busqueda,
         ]);
     }
 

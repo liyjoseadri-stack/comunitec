@@ -84,6 +84,67 @@ class SeriesVentaTest extends TestCase
         ]);
     }
 
+    public function test_el_historial_permite_consultar_series_mas_antiguas_que_las_ultimas_cincuenta(): void
+    {
+        [$usuario, $cotizacion, $partida] = $this->prepararVenta();
+        $partida->update(['cantidad' => 52, 'subtotal' => 52000]);
+        $cotizacion->update(['total' => 52100]);
+        $numeros = array_map(fn (int $indice) => sprintf('HIST-%03d', $indice), range(1, 52));
+        $venta = app(ServicioConversionVenta::class)->convertir(
+            $cotizacion, $usuario, Venta::METODO_EFECTIVO, null, [$partida->id => $numeros]
+        );
+        $ruta = route('inventario.series-vendidas.listado');
+
+        $this->actingAs($usuario)->get($ruta)->assertOk()
+            ->assertSee('Buscar serie o folio de venta')
+            ->assertSee('HIST-052')
+            ->assertDontSee('HIST-001')
+            ->assertSee('Página 1 de 4')
+            ->assertViewHas('seriesVendidas', fn ($series): bool => $series->total() === 52 && $series->count() === 15);
+
+        $this->get($ruta.'?page=4')->assertOk()
+            ->assertSee('HIST-001')
+            ->assertSee($venta->folio)
+            ->assertDontSee('HIST-052');
+
+        $this->get(route('inventario.series-vendidas.listado', ['buscar' => 'HIST-0']))->assertOk()
+            ->assertSee('buscar=HIST-0&amp;page=2', false)
+            ->assertSee('value="HIST-0"', false);
+        $this->get(route('inventario.series-vendidas.listado', ['buscar' => 'HIST-001']))->assertOk()
+            ->assertSee('HIST-001')->assertDontSee('HIST-052')
+            ->assertViewHas('seriesVendidas', fn ($series): bool => $series->total() === 1);
+    }
+
+    public function test_filtra_series_por_numero_o_folio_de_venta_sin_mostrar_piezas_no_vendidas(): void
+    {
+        [$usuario, $cotizacion, $partida] = $this->prepararVenta();
+        $venta = app(ServicioConversionVenta::class)->convertir(
+            $cotizacion, $usuario, Venta::METODO_EFECTIVO, null, [$partida->id => ['GARA-0001', 'GARA-0002']]
+        );
+        [$otroUsuario, $otraCotizacion, $otraPartida] = $this->prepararVenta();
+        app(ServicioConversionVenta::class)->convertir(
+            $otraCotizacion, $otroUsuario, Venta::METODO_EFECTIVO, null, [$otraPartida->id => ['OTRA-0001', 'OTRA-0002']]
+        );
+        PiezaInventario::create([
+            'producto_id' => $partida->producto_id,
+            'numero_serie' => 'GARA-NO-VENDIDA',
+            'estado' => PiezaInventario::ESTADO_DISPONIBLE,
+        ]);
+
+        $this->actingAs($usuario);
+        $ruta = fn (string $buscar) => route('inventario.series-vendidas.listado', ['buscar' => $buscar]);
+        $this->get($ruta('  gara-0001  '))->assertOk()
+            ->assertSee('GARA-0001')->assertDontSee('GARA-0002')->assertDontSee('OTRA-0001')
+            ->assertSee($venta->folio)->assertViewHas('seriesVendidas', fn ($series): bool => $series->total() === 1);
+        $this->get($ruta(substr($venta->folio, -12)))->assertOk()
+            ->assertSee('GARA-0001')->assertSee('GARA-0002')->assertDontSee('OTRA-0001');
+        $this->get($ruta('GARA-'))->assertOk()->assertDontSee('GARA-NO-VENDIDA');
+        $this->get($ruta('SIN-COINCIDENCIA'))->assertOk()
+            ->assertSee('No hay series que coincidan con la búsqueda.')
+            ->assertSee('Limpiar filtros');
+        $this->get($ruta('%'))->assertOk()->assertViewHas('seriesVendidas', fn ($series): bool => $series->total() === 0);
+    }
+
     public function test_rechaza_cantidades_incorrectas_series_vacias_y_duplicadas(): void
     {
         foreach ([
