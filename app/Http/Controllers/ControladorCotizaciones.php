@@ -30,17 +30,25 @@ class ControladorCotizaciones extends Controller
     {
         $datos = $solicitud->validate([
             'estado' => ['nullable', Rule::in(Cotizacion::estados())],
+            'buscar' => ['nullable', 'string', 'max:255'],
         ]);
         $estado = $datos['estado'] ?? null;
+        $busqueda = trim($datos['buscar'] ?? '');
+        $patron = '%'.strtr(mb_strtolower($busqueda), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
 
         return view('cotizaciones.listado', [
             'cotizaciones' => Cotizacion::with('venta', 'cliente')
                 ->when($estado, fn ($consulta, $valor) => $consulta->where('estado', $valor))
+                ->when($busqueda !== '', fn ($consulta) => $consulta->where(fn ($filtro) => $filtro
+                    ->whereRaw("LOWER(folio) LIKE ? ESCAPE '!'", [$patron])
+                    ->orWhereHas('cliente', fn ($clientes) => $clientes
+                        ->whereRaw("LOWER(nombre) LIKE ? ESCAPE '!'", [$patron]))))
                 ->latest('creado_en')
                 ->latest('id')
                 ->paginate(15)
                 ->withQueryString(),
             'estadoFiltrado' => $estado,
+            'busqueda' => $busqueda,
         ]);
     }
 

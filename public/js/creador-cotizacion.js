@@ -34,6 +34,7 @@
     let consecutivo = 0;
     let editorActivo = null;
     let invocadorDialogo = null;
+    let editorInicial = '';
 
     const moneda = new Intl.NumberFormat('es-MX', {
         style: 'currency',
@@ -721,6 +722,7 @@
         dialogoPlantillas.hidden = true;
         dialogoEditor.hidden = false;
         renderizarEditorPcModal({...configuracion, plantilla_id: plantillaId});
+        editorInicial = estadoEditorPc();
         abrirDialogoPcModal(invocador);
         editorPc.querySelector(plantillaId ? '[data-pc-precio]' : '[data-editor-nombre]')?.focus();
     }
@@ -880,6 +882,30 @@
         };
     }
 
+    function estadoEditorPc() {
+        return JSON.stringify([...editorPc.querySelectorAll('input, select, textarea')].map((campo) => campo.value));
+    }
+
+    function estadoCaptura() {
+        return JSON.stringify({
+            datos: payload(),
+            cliente: raiz.querySelector('#busqueda-cliente').value,
+            filas: filas.map((fila) => [fila.tipo.value, fila.busqueda.value, fila.cantidad.value, fila.precio.value]),
+            editorPendiente: dialogoPc.open && !dialogoEditor.hidden && estadoEditorPc() !== editorInicial,
+        });
+    }
+
+    let estadoGuardado = estadoCaptura();
+    window.addEventListener('beforeunload', (evento) => {
+        if (estadoCaptura() === estadoGuardado) {
+            return;
+        }
+        // Cancelar la animación de carga: el usuario puede decidir quedarse en esta página.
+        window.dispatchEvent(new Event('cotizacion:salida-protegida'));
+        evento.preventDefault();
+        evento.returnValue = true;
+    });
+
     formulario.addEventListener('submit', async (evento) => {
         evento.preventDefault();
         const errores = validar();
@@ -890,6 +916,8 @@
 
         botonGuardar.disabled = true;
         botonGuardar.textContent = 'Guardando…';
+        formulario.inert = true;
+        const estadoEnviado = estadoCaptura();
         try {
             const respuesta = await fetch(raiz.dataset.url, {
                 method: 'POST',
@@ -908,10 +936,16 @@
                 mostrarErrores(mensajes);
                 return;
             }
+            if (!resultado.redireccion || !resultado.cotizacion_id) {
+                mostrarErrores(['No se pudo confirmar que la cotización se guardó.']);
+                return;
+            }
+            estadoGuardado = estadoEnviado;
             window.location.assign(resultado.redireccion);
         } catch (error) {
             mostrarErrores(['No fue posible comunicarse con el servidor. Intenta nuevamente.']);
         } finally {
+            formulario.inert = false;
             botonGuardar.disabled = false;
             botonGuardar.textContent = 'Guardar cotización';
         }

@@ -14,6 +14,18 @@
                 <p>{{ $estadoFiltrado === 'aceptada' ? 'Selecciona una cotización aceptada para continuar con el registro de la venta.' : 'Consulta el cliente, estado e importe de cada propuesta comercial.' }}</p>
             </div>
         </div>
+        <form class="formulario-filtros" method="GET" action="{{ route('cotizaciones.listado') }}" aria-label="Buscar cotizaciones">
+            @if ($estadoFiltrado)
+                <input type="hidden" name="estado" value="{{ $estadoFiltrado }}">
+            @endif
+            <x-campo-formulario id="buscar-cotizaciones" nombre="buscar" etiqueta="Buscar cotización" :valor="$busqueda" placeholder="Folio o nombre del cliente" maxlength="255" />
+            <x-grupo-acciones-fila>
+                <x-boton tipo="submit" variante="secundario">Buscar</x-boton>
+                @if ($busqueda !== '')
+                    <x-boton variante="contorno" :href="route('cotizaciones.listado', $estadoFiltrado ? ['estado' => $estadoFiltrado] : [])">Limpiar búsqueda</x-boton>
+                @endif
+            </x-grupo-acciones-fila>
+        </form>
         <x-tabla-responsive etiqueta="Cotizaciones registradas" adaptable>
             <table class="tabla-registros tabla-adaptable tabla-catalogo">
                 <thead>
@@ -47,9 +59,11 @@
                     @empty
                         <tr>
                             <td class="tabla-estado-vacio" colspan="6">
-                                <x-estado-vacio mensaje="Aún no hay cotizaciones registradas.">
+                                <x-estado-vacio :mensaje="$busqueda !== '' ? 'No hay cotizaciones que coincidan con la búsqueda.' : 'Aún no hay cotizaciones registradas.'">
                                     <x-slot:acciones>
-                                        @if (auth()->user()->esAdministrador() || auth()->user()->esComercial())
+                                        @if ($busqueda !== '')
+                                            <x-boton variante="contorno" :href="route('cotizaciones.listado', $estadoFiltrado ? ['estado' => $estadoFiltrado] : [])">Limpiar búsqueda</x-boton>
+                                        @elseif (auth()->user()->esAdministrador() || auth()->user()->esComercial())
                                             <x-boton variante="contorno" :href="route('cotizaciones.crear')">Crear cotización</x-boton>
                                         @endif
                                     </x-slot:acciones>

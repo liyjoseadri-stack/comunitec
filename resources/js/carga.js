@@ -119,3 +119,4 @@ document.addEventListener('submit', (evento) => {
 });
 
 window.addEventListener('pageshow', ocultarCarga);
+window.addEventListener('cotizacion:salida-protegida', ocultarCarga);

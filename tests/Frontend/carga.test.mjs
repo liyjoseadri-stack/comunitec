@@ -165,3 +165,17 @@ test('pageshow limpia el skeleton y aria-busy para permitir otra acción', () =>
     assert.equal(e.contenido.getAttribute('aria-busy'), null);
     assert.equal(e.documento.documentElement.dataset.cargando, undefined);
 });
+
+test('al proteger la salida de una cotización se cancela la carga programada o visible', () => {
+    const e = entorno();
+    e.emitir('click', eventoClic(enlace()));
+    e.emitir('cotizacion:salida-protegida');
+    e.ejecutarTemporizadores();
+    assert.equal(e.carga.hidden, true);
+    e.emitir('click', eventoClic(enlace()));
+    e.ejecutarTemporizadores();
+    assert.equal(e.carga.hidden, false);
+    e.emitir('cotizacion:salida-protegida');
+    assert.equal(e.carga.hidden, true);
+    assert.equal(e.documento.documentElement.dataset.cargando, undefined);
+});

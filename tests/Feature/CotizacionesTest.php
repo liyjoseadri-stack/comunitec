@@ -15,6 +15,70 @@ class CotizacionesTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_el_historial_busca_por_folio_o_cliente_y_conserva_el_estado_y_la_paginacion(): void
+    {
+        $usuario = Usuario::factory()->create(['rol' => Usuario::ROL_COMERCIAL]);
+        $cliente = Cliente::create([
+            'tipo' => 'moral',
+            'nombre' => 'Redes del Sureste',
+            'rfc' => 'RDS010101AA1',
+            'correo' => 'redes@example.test',
+            'telefono' => '9610000000',
+            'direccion' => 'Dirección de prueba',
+            'codigo_postal' => '29000',
+        ]);
+        $otroCliente = Cliente::create([
+            'tipo' => 'fisica',
+            'nombre' => 'Otro cliente',
+            'rfc' => 'OTC010101AA1',
+            'correo' => 'otro@example.test',
+            'telefono' => '9610000001',
+            'direccion' => 'Dirección de prueba',
+            'codigo_postal' => '29000',
+        ]);
+        $crear = fn ($cliente, $folio, $estado) => Cotizacion::create([
+            'folio' => $folio,
+            'cliente_id' => $cliente->id,
+            'usuario_id' => $usuario->id,
+            'estado' => $estado,
+            'total' => 0,
+        ]);
+        foreach (range(1, 16) as $indice) {
+            $crear($cliente, sprintf('COT-REDES-%02d', $indice), Cotizacion::ESTADO_PENDIENTE);
+        }
+        $crear($cliente, 'COT-REDES-BORRADOR', Cotizacion::ESTADO_BORRADOR);
+        $crear($otroCliente, 'COT-OTRO', Cotizacion::ESTADO_PENDIENTE);
+
+        $this->actingAs($usuario);
+        $ruta = fn (array $filtros = []) => route('cotizaciones.listado', $filtros);
+        $this->get($ruta(['buscar' => ' cot-redes-01 ']))->assertOk()
+            ->assertSee('Buscar cotización')
+            ->assertSee('COT-REDES-01')
+            ->assertDontSee('COT-OTRO')
+            ->assertViewHas('cotizaciones', fn ($cotizaciones): bool => $cotizaciones->total() === 1);
+
+        $filtros = ['estado' => Cotizacion::ESTADO_PENDIENTE, 'buscar' => 'sureste'];
+        $this->get($ruta($filtros))->assertOk()
+            ->assertSee('Página 1 de 2')
+            ->assertSee('value="sureste"', false)
+            ->assertSee('name="estado"', false)
+            ->assertDontSee('COT-OTRO')
+            ->assertDontSee('COT-REDES-BORRADOR')
+            ->assertViewHas('cotizaciones', fn ($cotizaciones): bool => $cotizaciones->total() === 16
+                && str_contains($cotizaciones->nextPageUrl(), 'estado=pendiente')
+                && str_contains($cotizaciones->nextPageUrl(), 'buscar=sureste'));
+
+        $this->get($ruta($filtros + ['page' => 2]))->assertOk()->assertSee('COT-REDES-01');
+        $this->get($ruta(['estado' => 'pendiente', 'buscar' => 'no-existe']))->assertOk()
+            ->assertSee('No hay cotizaciones que coincidan con la búsqueda.')
+            ->assertSee('Limpiar búsqueda')
+            ->assertSee('href="'.$ruta(['estado' => 'pendiente']).'"', false);
+        $this->get($ruta(['buscar' => '%']))->assertOk()
+            ->assertViewHas('cotizaciones', fn ($cotizaciones): bool => $cotizaciones->total() === 0);
+        $this->get($ruta())->assertOk()
+            ->assertViewHas('cotizaciones', fn ($cotizaciones): bool => $cotizaciones->total() === 18);
+    }
+
     public function test_el_comercial_crea_un_borrador_completo_y_envia_la_cotizacion(): void
     {
         $usuario = Usuario::factory()->create([
